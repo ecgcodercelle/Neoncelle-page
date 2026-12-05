@@ -2,7 +2,7 @@
 // Mit data-sperren eingebunden: Seite ist bis START nicht erreichbar.
 const SPERRE = (function () {
     // Öffnungszeitpunkt (deutsche Winterzeit)
-    const START = new Date("2026-12-24T00:00:00+01:00").getTime();
+    const START = new Date("2026-12-24T12:00:00+01:00").getTime();
     // SHA-256 vom Vorschau-Code (der Code selbst steht nicht im Quelltext)
     const VORSCHAU_HASH = "006c2b0e8f773babfece7682b65ae6f749796566fc7fd24e89089a915c7d73d9";
 
