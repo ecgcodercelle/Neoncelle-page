@@ -1,0 +1,190 @@
+/* =============================================
+   NEON CELLE — Handy/Tablet-Version (Media Breakpoints)
+   Wird in jeder Seite ZULETZT geladen und überschreibt Desktop-Regeln.
+
+   Breakpoints:
+     ≤ 1024px  Tablet        -> Hamburger-Menü, 1-spaltige Bereiche
+     ≤  768px  Handy quer    -> Galerie wird Slider (Pfeile/Tasten/Wischen)
+     ≤  480px  Handy hoch    -> kleinere Schrift, engere Abstände
+   ============================================= */
+
+/* Hamburger-Button: auf dem Desktop unsichtbar */
+.nav-toggle {
+  display: none;
+  background: transparent;
+  border: none;
+  color: var(--accent-neon);
+  width: 44px;
+  height: 44px;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+/* ---------- Galerie-Slider (wird von script_galerie.js nur auf dem Handy aufgebaut) ---------- */
+.galerie-slider { position: relative; max-width: 720px; margin: 0 auto; outline: none; }
+.galerie-viewport { overflow: hidden; border-radius: 14px; background: #0a0a0a; box-shadow: 0 4px 20px rgba(0,0,0,.5); }
+.galerie-track { display: flex; transition: transform .35s ease; will-change: transform; }
+.galerie-slide { flex: 0 0 100%; margin: 0; }
+.galerie-slide img { width: 100%; height: min(68vh, 120vw); object-fit: contain; display: block; }
+.galerie-slide figcaption { padding: 8px 12px; font-size: .8rem; color: #aaa; text-align: center; }
+.galerie-pfeil {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 46px; height: 46px; border-radius: 50%;
+  border: 2px solid var(--accent-neon); background: rgba(0,0,0,.65); color: var(--accent-neon);
+  font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  z-index: 2;
+}
+.galerie-pfeil:hover, .galerie-pfeil:focus-visible { background: var(--accent-neon); color: #000; }
+.galerie-prev { left: 8px; }
+.galerie-next { right: 8px; }
+.galerie-zaehler { text-align: center; margin-top: 10px; font-size: .85rem; color: #aaa; }
+.galerie-punkte { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.galerie-punkte button { width: 10px; height: 10px; border-radius: 50%; border: 0; padding: 0; background: #444; cursor: pointer; }
+.galerie-punkte button.aktiv { background: var(--accent-neon); }
+.galerie-hinweis { text-align: center; font-size: .75rem; color: #777; margin-top: 6px; }
+
+/* =============== TABLET ≤ 1024px =============== */
+@media (max-width: 1024px) {
+ .scroll-indicator{display: none;}
+  .container { padding: 0 20px; }
+  .section { padding: 70px 0; }
+
+  /* Navigation -> Hamburger */
+  .nav-toggle { display: inline-flex; }
+  .navbar-inner { position: relative; }
+  .navbar-links {
+    display: none;
+    position: absolute;
+    top: calc(100% + 14px);
+    left: -10px; right: -10px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: #000;
+    border: 3px solid var(--accent-neon);
+    border-radius: 20px;
+    padding: 6px 8px;
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+  }
+  .navbar.nav-open .navbar-links { display: flex; }
+  .navbar-links li + li { border-top: 1px solid #222; }
+  .navbar-links a { display: block; padding: 14px 14px; font-size: 1.05rem; }
+
+  .about-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
+  .team-grid-container { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; }
+}
+
+/* =============== HANDY quer ≤ 768px =============== */
+@media (max-width: 768px) {
+  html, body { overflow-x: hidden; }
+  .navbar { margin: 6px; height: 68px; padding: 0 12px; border-radius: 20px; }
+  .section { padding: 56px 0; }
+  .section-title { font-size: clamp(1.8rem, 7vw, 2.4rem); }
+  .hero-title { font-size: clamp(2.2rem, 11vw, 4rem); }
+  .about-stats { flex-wrap: wrap; gap: 16px; }
+  .team-grid-container { grid-template-columns: 1fr !important; padding: 0 12px; }
+  .team-card-box { max-width: 100% !important; width: 100% !important; box-sizing: border-box; }
+  .headline-main { font-size: clamp(2rem, 9vw, 3rem); }
+
+  /* Galerie: auf dem Handy KEINE frei platzierten Bilder, sondern Slider */
+  #bild-galerie { min-height: 0 !important; height: auto !important; margin-top: 24px; }
+
+  /* Tabellen im Admin scrollen statt die Seite zu sprengen */
+  .admin-table { display: block; overflow-x: auto; white-space: nowrap; }
+  .admin-main-grid { padding: 0 12px; }
+  .left-form-card, .right-table-card { padding: 18px; }
+
+  /* Galerie-Editor: Seitenleiste über der Arbeitsfläche */
+  #editor-main { flex-direction: column; }
+  #sidebar { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
+  #editor-canvas { overflow: auto; min-height: 60vh; }
+  .hero-logo{
+  display: none;
+}
+}
+
+/* =============== HANDY hoch ≤ 480px =============== */
+@media (max-width: 480px) {
+  .container { padding: 0 14px; }
+  .section { padding: 44px 0; }
+  .logo-img { height: 80px; }
+  .navbar-admin-badge { display: none; }
+  .btn { padding: 12px 20px; font-size: .95rem; }
+  .galerie-pfeil { width: 40px; height: 40px; }
+  .galerie-slide img { height: min(60vh, 120vw); }
+  .bible-verse { font-size: 1.7rem !important; }
+  .footer-inner { flex-direction: column; text-align: center; gap: 10px; }
+  .hero-neon {
+  font-size: 7rem;
+  -webkit-text-stroke: 2px var(--accent-pink);
+  text-shadow: 0 0 40px rgb(255, 251, 0), 0 0 80px rgb(238, 255, 0);
+  display: inline-block;
+}
+}
+
+/* ===== ZICKZACK AUCH AUF DEM HANDY ===== */
+@media (max-width: 700px) {
+  .plan-row-preview,
+  .plan-row-preview.left,
+  .plan-row-preview.right {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    min-height: 80px;
+  }
+  .plan-row-preview.left  { justify-content: flex-start !important; text-align: left !important; }
+  .plan-row-preview.right { justify-content: flex-end !important; text-align: right !important; }
+
+  .plan-card-preview {
+    width: auto !important;
+    min-width: 80px !important;
+    max-width: 100px !important;
+    flex-direction: column !important;
+    padding: 10px 12px !important;
+  }
+  .plan-card-day-p { font-size: 1.6rem !important; }
+  .plan-card-month-p { font-size: 0.65rem !important; }
+
+  .plan-text-preview { padding: 0 !important; min-width: 0; }
+  .preview-title { font-size: 0.9rem !important; word-break: break-word; }
+  .preview-desc { font-size: 0.75rem !important; }
+
+  /* Kurven wieder einblenden */
+  .plan-curve-preview {
+    display: block !important;
+    height: 40px !important;
+    margin-top: -10px !important;
+    margin-bottom: -10px !important;
+  }
+}
+
+/* ===== HERO: LOGO NEBEN TITEL, VOLLE TITELHÖHE ===== */
+.hero-heading {
+  display: flex;
+  align-items: stretch;      /* Logo wird so hoch wie der Titel */
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 24px;
+}
+.hero-heading .hero-title {
+  margin-bottom: 0;
+  text-align: left;
+}
+.hero-logo {
+  align-self: stretch;
+  height: auto;
+  width: auto;
+  max-width: 40vw;
+  object-fit: contain;
+  animation: fadeInUp 0.6s ease both;
+}
+
+@media (max-width: 768px) {
+  .hero-heading { gap: 14px; }
+}

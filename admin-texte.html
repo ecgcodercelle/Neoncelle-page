@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Texte bearbeiten</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .texte-wrap { max-width: 980px; margin: 0 auto; padding: 120px 20px 60px; }
+    .thema-card { background:#111; border:1px solid #2a2a2a; border-radius:14px; padding:20px; margin-bottom:22px; }
+    .thema-card h2 { margin:0 0 4px; color:#D7EC2D; }
+    .thema-meta { color:#888; font-size:.82rem; margin-bottom:14px; }
+    .datei-block { margin-bottom:18px; }
+    .datei-block textarea { width:100%; min-height:150px; background:#1a1a1a; color:#fff; border:1px solid #444; border-radius:8px; padding:10px; font-family:monospace; box-sizing:border-box; }
+    .zeile { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+    .bilder-leiste { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .bilder-leiste img { height:64px; border-radius:6px; border:1px solid #333; }
+    .pw-box { background:#111; border:1px solid #2a2a2a; border-radius:14px; padding:16px 20px; margin-bottom:22px; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .pw-box input { padding:8px; border-radius:6px; border:1px solid #444; background:#1a1a1a; color:#fff; }
+    .hint { color:#aaa; font-size:.85rem; }
+    .ok { color:#7CFC8A; } .err { color:#ff0055; }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="texte"></script>
+
+  <main class="texte-wrap">
+    <h1 class="admin-title">Texte bearbeiten 📝</h1>
+    <p class="hint">
+      Jedes Thema ist ein "Ordner" (Text-Dateien + Bilder unter <code>medien/neon/thema/bilder</code>).
+      Jeder Text hat Schrift, Größe, Farbe und einen Vermerk (z. B. zu den Bildern). Im HTML bindest du ihn mit
+      <code>data-text="thema/schluessel"</code> ein, Bilder eines Themas mit <code>data-bilder="thema"</code>.
+      Änderungen sind sofort live.
+    </p>
+
+    <div class="pw-box">
+      <button class="btn-edit" onclick="ladeInhalt()">⟳ Neu laden</button>
+      <input type="text" id="neues-thema" placeholder="Neues Thema (z. B. Über uns)"><button class="btn-edit" onclick="neuesThema()">+ Thema anlegen</button>
+      <span id="status" class="hint"></span>
+    </div>
+
+    <div id="themen"></div>
+  </main>
+
+  <script>
+    let themen = [];
+    const statusEl = document.getElementById('status');
+    function meldung(text, fehler) { statusEl.className = fehler ? 'err' : 'ok'; statusEl.textContent = text; }
+    function slug(t) {
+      return t.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+    const FELD = 'width:100%;box-sizing:border-box;padding:8px;border-radius:6px;border:1px solid #444;background:#1a1a1a;color:#fff;';
+
+    document.addEventListener('admin-angemeldet', ladeInhalt);
+
+    async function ladeInhalt() {
+      meldung('Lade …');
+      try {
+        const [t, x] = await Promise.all([
+          sb.from('themen').select('*').eq('site', SITE).order('reihenfolge').order('name'),
+          sb.from('texte').select('*').eq('site', SITE).order('id')
+        ]);
+        if (t.error) throw t.error; if (x.error) throw x.error;
+        themen = t.data.map(th => ({ ...th, texte: x.data.filter(e => e.thema === th.schluessel), bilder: [] }));
+        await Promise.all(themen.map(async th => { try { th.bilder = await bilderListe(th.schluessel); } catch (e) {} }));
+        render();
+        meldung(themen.length + ' Themen geladen.');
+      } catch (e) { meldung('Fehler: ' + e.message, true); }
+    }
+
+    function render() {
+      const box = document.getElementById('themen');
+      if (!themen.length) { box.innerHTML = '<p class="hint">Noch keine Themen. Lege oben eins an.</p>'; return; }
+      box.innerHTML = themen.map((t, ti) => `
+        <section class="thema-card">
+          <h2>${esc(t.name)}</h2>
+          <div class="thema-meta">Schlüssel: <code>${esc(t.schluessel)}</code> · ${t.bilder.length} Bild(er)
+            · <a href="#" onclick="themaLoeschen(${ti});return false" style="color:#ff0055">Thema löschen</a></div>
+          ${t.texte.length ? t.texte.map((d, di) => `
+            <div class="datei-block">
+              <strong>${esc(d.name)}</strong>
+              <span class="hint"> — <code>data-text="${esc(t.schluessel)}/${esc(d.schluessel)}"</code></span>
+              <textarea id="ta-${ti}-${di}">${esc(d.text)}</textarea>
+              <div class="zeile">
+                <input style="${FELD}flex:1;min-width:140px" id="sc-${ti}-${di}" placeholder="Schrift (z. B. Orbitron)" value="${esc(d.schrift || '')}">
+                <input style="${FELD}flex:1;min-width:100px" id="gr-${ti}-${di}" placeholder="Größe (z. B. 1.4rem)" value="${esc(d.groesse || '')}">
+                <input style="${FELD}flex:1;min-width:100px" id="fa-${ti}-${di}" placeholder="Farbe (#D7EC2D)" value="${esc(d.farbe || '')}">
+              </div>
+              <div class="zeile"><input style="${FELD}" id="ve-${ti}-${di}" placeholder="Vermerk (z. B. zu den Bildern)" value="${esc(d.vermerk || '')}"></div>
+              <div class="zeile">
+                <button class="btn-edit" onclick="speichere(${ti},${di})">💾 Speichern</button>
+                <button class="btn-delete" onclick="textLoeschen(${ti},${di})">Löschen</button>
+              </div>
+            </div>`).join('') : '<p class="hint">Noch kein Text in diesem Thema.</p>'}
+          <div class="zeile">
+            <input type="text" id="neu-${ti}" placeholder="Neuer Text (z. B. Mission)" style="padding:8px;border-radius:6px;border:1px solid #444;background:#1a1a1a;color:#fff;">
+            <button class="btn-edit" onclick="neuerText(${ti})">+ Text anlegen</button>
+          </div>
+          <div class="zeile">
+            <input type="file" id="up-${ti}" accept="image/*" multiple>
+            <button class="btn-edit" onclick="hochladen(${ti})">⬆ Bilder hochladen</button>
+          </div>
+          ${t.bilder.length ? `<div class="bilder-leiste">${t.bilder.map((b, bi) => `<span style="position:relative"><img src="${esc(bildUrl(SITE + '/' + t.schluessel + '/bilder/' + b))}" title="${esc(b)}" loading="lazy"><a href="#" title="Löschen" onclick="bildLoeschen(${ti},${bi});return false" style="position:absolute;top:0;right:0;background:#000a;color:#ff0055;padding:0 5px;border-radius:4px;text-decoration:none">✕</a></span>`).join('')}</div>` : ''}
+        </section>`).join('');
+    }
+
+    async function neuesThema() {
+      const name = document.getElementById('neues-thema').value.trim();
+      const key = slug(name);
+      if (!key) return;
+      const r = await sb.from('themen').insert({ site: SITE, schluessel: key, name, reihenfolge: themen.length + 1 });
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      document.getElementById('neues-thema').value = '';
+      ladeInhalt();
+    }
+    async function themaLoeschen(ti) {
+      const t = themen[ti];
+      if (!confirm(`Thema "${t.name}" mit allen Texten löschen? (Bilder im Storage bleiben)`)) return;
+      const r = await sb.from('themen').delete().eq('site', SITE).eq('schluessel', t.schluessel);
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      ladeInhalt();
+    }
+    async function speichere(ti, di) {
+      const d = themen[ti].texte[di]; const w = id => document.getElementById(`${id}-${ti}-${di}`).value.trim();
+      meldung('Speichere …');
+      const r = await sb.from('texte').update({
+        text: document.getElementById(`ta-${ti}-${di}`).value,
+        schrift: w('sc') || null, groesse: w('gr') || null, farbe: w('fa') || null, vermerk: w('ve') || null
+      }).eq('id', d.id);
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      meldung('Gespeichert ✔ (' + d.name + ')');
+    }
+    async function textLoeschen(ti, di) {
+      const d = themen[ti].texte[di];
+      if (!confirm(`Text "${d.name}" löschen?`)) return;
+      const r = await sb.from('texte').delete().eq('id', d.id);
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      ladeInhalt();
+    }
+    async function neuerText(ti) {
+      const name = document.getElementById('neu-' + ti).value.trim();
+      const key = slug(name);
+      if (!key) return;
+      const r = await sb.from('texte').insert({ site: SITE, thema: themen[ti].schluessel, schluessel: key, name, text: '' });
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      ladeInhalt();
+    }
+    async function hochladen(ti) {
+      const dateien = Array.from(document.getElementById('up-' + ti).files);
+      if (!dateien.length) return;
+      meldung('Lade hoch …');
+      try { for (const f of dateien) await bildHochladen(themen[ti].schluessel, f); }
+      catch (e) { return meldung('Upload-Fehler: ' + e.message, true); }
+      ladeInhalt();
+    }
+    async function bildLoeschen(ti, bi) {
+      const t = themen[ti];
+      if (!confirm('Bild löschen?')) return;
+      const r = await sb.storage.from(BUCKET).remove([`${SITE}/${t.schluessel}/bilder/${t.bilder[bi]}`]);
+      if (r.error) return meldung('Fehler: ' + r.error.message, true);
+      ladeInhalt();
+    }
+  </script>
+</body>
+</html>

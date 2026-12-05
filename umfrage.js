@@ -1,7 +1,6 @@
 // ==========================================================================
 // NEON CELLE — Umfrage-Erstellung (Admin)
-// Spricht mit der eigenen /api/umfrage/* API (IONOS-MySQL-Datenbank),
-// kein Supabase mehr nötig.
+// Speichert über die Supabase-Funktion umfrage_anlegen().
 // ==========================================================================
 
 function initUmfragenAdmin() {
@@ -107,9 +106,10 @@ function initUmfragenAdmin() {
 
     function toggleRequiredFields(state) {
         if (!questionsContainer) return;
-        questionsContainer.querySelectorAll("input").forEach(input => {
-            if (state) input.setAttribute("required", "true");
-            else input.removeAttribute("required");
+        questionsContainer.querySelectorAll(".question-block").forEach(block => {
+            const istText = block.querySelector(".question-type-select").value === "text";
+            block.querySelector(".question-text-input").required = state;
+            block.querySelectorAll(".option-text-input").forEach(i => { i.required = state && !istText; });
         });
     }
 
@@ -153,13 +153,8 @@ function initUmfragenAdmin() {
         }
 
         try {
-            const res = await fetch(API_BASE + "?action=umfrage_save", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.error || "Unbekannter Fehler beim Speichern.");
+            const { error } = await sb.rpc("umfrage_anlegen", { p_site: SITE, p: payload });
+            if (error) throw new Error(error.message);
 
             if (statusBox) {
                 statusBox.className = "status-msg status-success";
@@ -167,6 +162,7 @@ function initUmfragenAdmin() {
             }
 
             surveyForm.reset();
+            document.getElementById("survey-link")?.removeAttribute("required");
             if (questionsContainer) questionsContainer.innerHTML = "";
             questionCounter = 0;
             createQuestionBlock();

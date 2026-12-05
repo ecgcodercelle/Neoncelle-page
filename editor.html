@@ -6,23 +6,36 @@
     <title>Galerie Editor — Neon Celle Admin</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="editor-style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
     <script src="config.js"></script>
+  <link rel="stylesheet" href="mobile.css" />
+    <style>
+        #drop-zone { border: 2px dashed #D7EC2D; border-radius: 12px; padding: 22px 10px; text-align: center; color: #D7EC2D; cursor: pointer; transition: background .15s; }
+        #drop-zone.drag, #editor-canvas.drag { background: rgba(215, 236, 45, .12); }
+        #editor-canvas.drag { outline: 3px dashed #D7EC2D; outline-offset: -6px; }
+    </style>
 </head>
 <body class="editor-page">
 
     <!-- ===== NAVIGATION (wird aus header-admin.html geladen) ===== -->
     <div id="site-header"></div>
     <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="galerie"></script>
 
     <div id="editor-main">
         <div id="sidebar">
             <h2>Galerie Editor</h2>
 
-            <!-- Drag & Drop Zone -->
-            <div id="drop-zone">
-                <span>Bilder hierher ziehen oder klicken</span>
-                <input type="file" id="file-input" accept="image/*" style="display: none;">
+            <div class="groessen-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+                <span class="label">Bilder hochladen (Ordner <code>galerie/bilder</code>):</span>
+                <div id="drop-zone">📥 Bilder hierher ziehen<br><small>oder unten auswählen</small></div>
+                <div id="upload-status" class="hinweis"></div>
+                <input type="file" id="upload-input" accept="image/*" multiple style="padding:8px; border-radius:6px; border:1px solid #444; background:#1a1a1a; color:#fff;">
+                <input type="text" id="upload-beschreibung" placeholder="Beschreibung (optional)" style="padding:8px; border-radius:6px; border:1px solid #444; background:#1a1a1a; color:#fff;">
+                <button id="upload-btn" class="mini-btn">⬆ Hochladen &amp; hinzufügen</button>
+                <button id="ordner-btn" class="mini-btn">⟳ Neue Bilder aus dem Ordner laden</button>
             </div>
+            <p class="hinweis">"Änderungen speichern" schreibt Positionen &amp; Größen direkt in die Datenbank — sofort live.</p>
 
             <!-- Löschmodus aktivieren -->
             <button id="delete-mode-btn" class="sekundaer-btn">Löschmodus: AUS</button>

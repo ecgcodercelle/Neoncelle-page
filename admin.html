@@ -6,13 +6,16 @@
   <title>Admin Dashboard — Event Manager</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
+  <link rel="stylesheet" href="mobile.css" />
 </head>
 <body class="admin-body">
 
   <!-- ===== NAVIGATION (wird aus header-admin.html geladen) ===== -->
   <div id="site-header"></div>
   <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="events"></script>
 
   <main class="admin-main-grid">
     <section class="left-form-card">
@@ -58,11 +61,11 @@
         <textarea id="input-desc" class="custom-textarea" rows="3" placeholder="Beschreibung..."></textarea>
       </div>
 
-      <input type="hidden" id="edit-index" value="-1">
+      <input type="hidden" id="edit-id" value="">
       <button class="btn-submit-action" onclick="handleFormSubmit()" id="btn-submit-text">Event Speichern</button>
     </section>
     <section class="right-table-card">
-      <h2 class="table-headline">Gespeicherte Termine (termine.json)</h2>
+      <h2 class="table-headline">Gespeicherte Termine</h2>
       <table class="admin-table">
         <thead>
           <tr>
@@ -81,13 +84,13 @@
   <script>
     let eventList = [];
 
-    window.addEventListener('DOMContentLoaded', () => { loadDataFromServer(); });
+    document.addEventListener('admin-angemeldet', loadDataFromServer);
 
     function loadDataFromServer() {
-        fetch(API_BASE + '?action=events_list').then(res => res.json()).then(data => {
+        datenLaden('events').then(data => {
             eventList = Array.isArray(data) ? data : [];
             renderTable();
-        });
+        }).catch(e => alert('Laden fehlgeschlagen: ' + e.message));
     }
 
     function renderTable() {
@@ -96,23 +99,21 @@
             tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#aaa; padding:20px;">Keine Termine eingetragen.</td></tr>`; return;
         }
 
-        eventList.forEach((item, index) => {
+        eventList.forEach((item) => {
             const tr = document.createElement('tr');
             let datumsAnzeige = item.date || '-';
             if (item.endDate) datumsAnzeige += ` bis ${item.endDate}`;
-
-            // Link-Status prüfen für die Tabelle
-            const linkStatus = item.link ? `<br><small style="color:#DE5D93; word-break:break-all;">🔗 ${item.link}</small>` : '';
+            const linkStatus = item.link ? `<br><small style="color:#DE5D93; word-break:break-all;">🔗 ${esc(item.link)}</small>` : '';
 
             tr.innerHTML = `
-                <td style="font-weight:bold; color:#D7EC2D;">${datumsAnzeige}</td>
-                <td style="font-weight:bold;">${item.title || '-'}${linkStatus}</td>
-                <td><span style="color:#DE5D93;">${item.time || '-'} Uhr</span> <br> <small style="color:#aaa;">(${item.type || 'default'})</small></td>
-                <td style="color:#cacaca; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${item.desc || '-'}</td>
+                <td style="font-weight:bold; color:#D7EC2D;">${esc(datumsAnzeige)}</td>
+                <td style="font-weight:bold;">${esc(item.title) || '-'}${linkStatus}</td>
+                <td><span style="color:#DE5D93;">${esc(item.time) || '-'} Uhr</span> <br> <small style="color:#aaa;">(${esc(item.type) || 'default'})</small></td>
+                <td style="color:#cacaca; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${esc(item.desc) || '-'}</td>
                 <td>
                     <div class="action-btn-group">
-                        <button class="btn-edit" onclick="editEvent(${index})">Bearbeiten</button>
-                        <button class="btn-delete" onclick="deleteEvent(${index})">Löschen</button>
+                        <button class="btn-edit" onclick="editEvent(${item.id})">Bearbeiten</button>
+                        <button class="btn-delete" onclick="deleteEvent(${item.id})">Löschen</button>
                     </div>
                 </td>
             `;
@@ -120,64 +121,56 @@
         });
     }
 
-    function handleFormSubmit() {
-        const title = document.getElementById('input-title').value;
+    async function handleFormSubmit() {
+        const title = document.getElementById('input-title').value.trim();
         const date = document.getElementById('input-date').value;
         if(!title || !date) { alert("Bitte Titel und Startdatum angeben!"); return; }
 
-        const editIndex = parseInt(document.getElementById('edit-index').value);
-
-        const eventData = {
-            title: title,
-            date: date,
-            endDate: document.getElementById('input-enddate').value || undefined,
-            time: document.getElementById('input-time').value,
-            type: document.getElementById('input-type').value,
-            desc: document.getElementById('input-desc').value,
-            link: document.getElementById('input-link').value || undefined // Link mitsenden
+        const editId = document.getElementById('edit-id').value;
+        const zeile = {
+            site: SITE,
+            titel: title,
+            datum: date,
+            end_datum: document.getElementById('input-enddate').value || null,
+            uhrzeit: document.getElementById('input-time').value,
+            typ: document.getElementById('input-type').value,
+            beschreibung: document.getElementById('input-desc').value,
+            link: document.getElementById('input-link').value.trim() || null
         };
 
-        if (editIndex === -1) { eventList.push(eventData); } else { eventList[editIndex] = eventData; }
-
-        fetch(API_BASE + '?action=events_save', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(eventList)
-        }).then(res => {
-            if(res.ok) { renderTable(); clearForm(); alert("Erfolgreich gespeichert!"); }
-        });
+        const r = editId
+            ? await sb.from('events').update(zeile).eq('id', editId)
+            : await sb.from('events').insert(zeile);
+        if (r.error) { alert('Speichern fehlgeschlagen: ' + r.error.message); return; }
+        clearForm();
+        loadDataFromServer();
     }
 
-    function editEvent(index) {
-        const item = eventList[index];
+    function editEvent(id) {
+        const item = eventList.find(e => e.id === id);
+        if (!item) return;
         document.getElementById('input-title').value = item.title || "";
-        document.getElementById('input-date').value = item.date || "";
-        document.getElementById('input-enddate').value = item.endDate || "";
+        document.getElementById('input-date').value = (item.date || "").slice(0, 10);
+        document.getElementById('input-enddate').value = (item.endDate || "").slice(0, 10);
         document.getElementById('input-time').value = item.time || "";
         document.getElementById('input-type').value = item.type || "default";
         document.getElementById('input-desc').value = item.desc || "";
-        document.getElementById('input-link').value = item.link || ""; // Link laden
-        
-        document.getElementById('edit-index').value = index;
+        document.getElementById('input-link').value = item.link || "";
+        document.getElementById('edit-id').value = id;
         document.getElementById('btn-submit-text').innerText = "Änderung Speichern";
     }
 
-    function deleteEvent(index) {
-        if(confirm("Diesen Termin unwiderruflich löschen?")) {
-            eventList.splice(index, 1);
-            fetch(API_BASE + '?action=events_save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(eventList) }).then(res => { if(res.ok) renderTable(); });
-        }
+    async function deleteEvent(id) {
+        if(!confirm("Diesen Termin unwiderruflich löschen?")) return;
+        const r = await sb.from('events').delete().eq('id', id);
+        if (r.error) { alert('Löschen fehlgeschlagen: ' + r.error.message); return; }
+        loadDataFromServer();
     }
 
     function clearForm() {
-        document.getElementById('input-title').value = "";
-        document.getElementById('input-date').value = "";
-        document.getElementById('input-enddate').value = "";
-        document.getElementById('input-time').value = "";
+        ['input-title','input-date','input-enddate','input-time','input-desc','input-link'].forEach(i => document.getElementById(i).value = "");
         document.getElementById('input-type').value = "default";
-        document.getElementById('input-desc').value = "";
-        document.getElementById('input-link').value = "";
-        document.getElementById('edit-index').value = "-1";
+        document.getElementById('edit-id').value = "";
         document.getElementById('btn-submit-text').innerText = "Event Speichern";
     }
   </script>

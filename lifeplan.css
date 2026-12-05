@@ -542,64 +542,77 @@ input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(1); curso
 .cal-event-dot[data-type='andere']   { background: #6366f1; }
 
 /* ===================================================
-   COUNTDOWN STYLING
+   COUNTDOWN STYLING (NEON LOOK)
+   =================================================== */
+/* ===================================================
+   COUNTDOWN STYLING (CLEAN NEON)
    =================================================== */
 .countdown-card {
     margin-top: 25px;
-    background: #1a1a2e;
-    border: 1px solid #DE5D9340;
-    border-radius: 16px;
-    padding: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid var(--accent-neon);
+    border-radius: 10px;
+    padding: 14px 10px;
     display: flex;
-    gap: 15px;
-    flex-wrap: nowrap;
+    align-items: stretch;
     justify-content: center;
     width: max-content;
     max-width: 100%;
-}
-
-.countdown-label {
-    font-family: var(--font-alt);
-    font-size: 0.78rem;
-    color: #aaa;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-top: 6px;
-    display: block;
-    text-align: center;
+    box-shadow: 0 0 28px rgba(215, 236, 45, 0.2);
+    backdrop-filter: blur(6px);
 }
 
 .timebox {
-    flex: 1;
-    min-width: 80px;
+    min-width: 96px;
+    padding: 4px 18px;
     text-align: center;
-    background: rgba(255,255,255,0.05);
-    padding: 15px 10px;
-    border-radius: 12px;
-    border: 1px solid rgba(222,93,147,0.2);
-    font-size: 0.75rem;
-    color: #aaa;
+    background: none;
+    border: none;
+    border-radius: 0;
+    font-family: var(--font-alt);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.18em;
+}
+
+/* dünne Trennlinie zwischen den Zahlen */
+.timebox + .timebox {
+    border-left: 1px solid rgba(215, 236, 45, 0.25);
 }
 
 .timebox span {
     display: block;
-    font-size: 2rem;
+    font-size: 2.6rem;
     font-weight: 900;
-    color: #DE5D93;
+    color: var(--accent-neon);
+    text-shadow: 0 0 16px rgba(215, 236, 45, 0.5);
     line-height: 1;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
+    font-variant-numeric: tabular-nums;
     transition: transform 0.12s ease;
 }
 
 .timebox span.pop {
-    transform: scale(1.25);
-    text-shadow: 0 0 16px rgba(222, 93, 147, 0.7);
+    transform: scale(1.15);
+    text-shadow: 0 0 24px rgba(215, 236, 45, 0.9);
+}
+
+.countdown-label {
+    font-family: var(--font-alt);
+    font-size: 0.8rem !important;
+    font-weight: 600;
+    color: var(--accent-pink) !important;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-top: 16px !important;
+    display: block;
+    text-align: left;
 }
 
 @media (max-width: 480px) {
-    .countdown-card { gap: 6px; padding: 10px; }
-    .timebox { min-width: 60px; padding: 10px 4px; font-size: 0.6rem; }
-    .timebox span { font-size: 1.4rem; }
+    .countdown-card { width: 100%; padding: 12px 4px; border-radius: 10px; }
+    .timebox { flex: 1; min-width: 0; padding: 4px 2px; font-size: 0.52rem; letter-spacing: 0.05em; }
+    .timebox span { font-size: 1.7rem; margin-bottom: 4px; }
 }

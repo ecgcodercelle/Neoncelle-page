@@ -32,6 +32,24 @@
       }
     });
 
+    // Hamburger-Menü (Handy/Tablet): auf-/zuklappen, schließt bei Link-Klick, Esc oder Klick daneben
+    var nav = el.querySelector('.navbar');
+    var toggle = el.querySelector('.nav-toggle');
+    if (nav && toggle) {
+      function setOffen(offen) {
+        nav.classList.toggle('nav-open', offen);
+        toggle.setAttribute('aria-expanded', offen ? 'true' : 'false');
+        toggle.setAttribute('aria-label', offen ? 'Menü schließen' : 'Menü öffnen');
+        toggle.textContent = offen ? '✕' : '☰';
+      }
+      toggle.addEventListener('click', function () { setOffen(!nav.classList.contains('nav-open')); });
+      nav.querySelectorAll('.navbar-links a').forEach(function (a) {
+        a.addEventListener('click', function () { setOffen(false); });
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOffen(false); });
+      document.addEventListener('click', function (e) { if (!nav.contains(e.target)) setOffen(false); });
+    }
+
     // Aktuelle Seite in der Navigation hervorheben
     el.querySelectorAll('a[href]').forEach(function (a) {
       var hrefFile = a.getAttribute('href').split('#')[0];

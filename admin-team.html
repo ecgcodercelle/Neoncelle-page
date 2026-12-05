@@ -6,21 +6,23 @@
   <title>Admin Dashboard — Team Profil Editor</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
+  <link rel="stylesheet" href="mobile.css" />
 </head>
 <body class="admin-body">
 
   <!-- ===== NAVIGATION (wird aus header-admin.html geladen) ===== -->
   <div id="site-header"></div>
   <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="team"></script>
 
   <main class="admin-main-grid">
     <section class="left-form-card">
       <div class="input-row-flex">
         <div class="image-upload-box" id="drop-zone">
-          <span id="upload-text">Bild hierher ziehen</span>
           <img id="preview-img-element" src="" style="display: none;" alt="Vorschau" />
-          <input type="file" id="input-image" accept="image/*">
+          <span id="upload-text" style="font-size:0.75rem; padding:6px;">Bild rechts auswählen, es wird automatisch hochgeladen</span>
         </div>
         <div class="form-inputs-right">
           <div>
@@ -30,6 +32,11 @@
           <div>
             <div class="label-pink">Dabei seit:</div>
             <input type="text" id="input-seit" class="custom-input-box">
+          </div>
+          <div>
+            <div class="label-pink">Bild hochladen:</div>
+            <input type="file" id="input-bild-datei" accept="image/*" class="custom-input-box">
+            <input type="hidden" id="input-bild-link">
           </div>
         </div>
       </div>
@@ -68,14 +75,16 @@
         </div>
       </div>
 
-      <input type="hidden" id="edit-index" value="-1">
+      <input type="hidden" id="edit-id" value="">
       <button class="btn-submit-action" onclick="handleFormSubmit()" id="btn-submit-text">Hinzufügen</button>
     </section>
     <section class="right-table-card">
       <h2 class="table-headline">Registrierte Teammitglieder</h2>
+      <p style="color:#aaa; font-size:.85rem; margin-bottom:14px;">Position 1 steht ganz links oben, dann geht es nach rechts und in die nächste Zeile. Änderungen sind sofort live.</p>
       <table class="admin-table">
         <thead>
           <tr>
+            <th>Position</th>
             <th>Bild</th>
             <th>Name</th>
             <th>Dabei seit</th>
@@ -90,103 +99,123 @@
 
   <script>
     let teamList = [];
-    let fileToUpload = null;
 
+    document.addEventListener('admin-angemeldet', loadDataFromServer);
     window.addEventListener('DOMContentLoaded', () => {
-        loadDataFromServer();
-        setupDragAndDrop();
+        document.getElementById('input-bild-datei').addEventListener('change', async (e) => {
+            const f = e.target.files[0];
+            if (!f) return;
+            try {
+                document.getElementById('input-bild-link').value = await bildHochladen('team', f);
+                zeigeBildVorschau();
+            } catch (err) { alert('Bild-Upload fehlgeschlagen: ' + err.message); }
+        });
     });
 
     function loadDataFromServer() {
-        fetch(API_BASE + '?action=team_list').then(res => res.json()).then(data => { teamList = data; renderTable(); });
+        datenLaden('team').then(data => { teamList = data; renderTable(); })
+            .catch(err => alert('Laden fehlgeschlagen: ' + err.message));
     }
 
-    function setupDragAndDrop() {
-        const dropZone = document.getElementById('drop-zone');
-        const fileInput = document.getElementById('input-image');
-        ['dragenter', 'dragover'].forEach(ev => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); }));
-        ['dragleave', 'drop'].forEach(ev => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); }));
-        dropZone.addEventListener('drop', (e) => { e.preventDefault(); if(e.dataTransfer.files.length > 0) { fileInput.files = e.dataTransfer.files; showPreview(e.dataTransfer.files); } });
-        fileInput.addEventListener('change', (e) => { if(e.target.files.length > 0) showPreview(e.target.files); });
-    }
-
-    function showPreview(file) {
-        if (!file) return; fileToUpload = file;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const img = document.getElementById('preview-img-element');
-            img.src = e.target.result; img.style.display = 'block';
-            document.getElementById('upload-text').style.display = 'none';
-        }
-        reader.readAsDataURL(file);
+    function zeigeBildVorschau() {
+        const wert = document.getElementById('input-bild-link').value.trim();
+        const img = document.getElementById('preview-img-element');
+        const hinweis = document.getElementById('upload-text');
+        if (wert) { img.src = bildUrl(wert); img.style.display = 'block'; hinweis.style.display = 'none'; }
+        else { img.style.display = 'none'; hinweis.style.display = 'block'; }
     }
 
     function renderTable() {
         const tbody = document.getElementById('table-body-team'); tbody.innerHTML = "";
-        if(teamList.length === 0) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#aaa; padding:20px;">Keine Einträge.</td></tr>`; return; }
+        if(teamList.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#aaa; padding:20px;">Keine Einträge.</td></tr>`; return; }
         teamList.forEach((member, index) => {
             const tr = document.createElement('tr');
-            const imgHtml = member.image ? `<img src="${bildUrl(member.image)}?v=${Date.now()}" class="table-img" />` : `Keins`;
+            const imgHtml = member.image ? `<img src="${esc(bildUrl(member.image))}" class="table-img" />` : `Keins`;
+            const optionen = teamList.map((_, i) => `<option value="${i}" ${i === index ? 'selected' : ''}>${i + 1}</option>`).join('');
             tr.innerHTML = `
+                <td><div class="action-btn-group" style="align-items:center;">
+                    <button class="btn-edit" title="Weiter nach vorne" onclick="verschiebe(${index}, ${index - 1})" ${index === 0 ? 'disabled style="opacity:.3"' : ''}>◀</button>
+                    <select class="type-select" aria-label="Position" onchange="verschiebe(${index}, Number(this.value))">${optionen}</select>
+                    <button class="btn-edit" title="Weiter nach hinten" onclick="verschiebe(${index}, ${index + 1})" ${index === teamList.length - 1 ? 'disabled style="opacity:.3"' : ''}>▶</button>
+                </div></td>
                 <td>${imgHtml}</td>
-                <td style="font-weight:bold;">${member.name || '-'}</td>
-                <td>${member.dabeiSeit || '-'}</td>
-                <td><div>${member.ueberMich || '-'}</div><div style="font-size:11px; color:#DE5D93;">Fact: ${member.funFact || '-'}</div></td>
-                <td><div class="action-btn-group"><button class="btn-edit" onclick="editMember(${index})">Bearbeiten</button><button class="btn-delete" onclick="deleteMember(${index})">Löschen</button></div></td>
+                <td style="font-weight:bold;">${esc(member.name) || '-'}</td>
+                <td>${esc(member.dabeiSeit) || '-'}</td>
+                <td><div>${esc(member.ueberMich) || '-'}</div><div style="font-size:11px; color:#DE5D93;">Fact: ${esc(member.funFact) || '-'}</div></td>
+                <td><div class="action-btn-group"><button class="btn-edit" onclick="editMember(${member.id})">Bearbeiten</button><button class="btn-delete" onclick="deleteMember(${member.id})">Löschen</button></div></td>
             `;
             tbody.appendChild(tr);
         });
     }
 
-    // Absenden an die Schnittstelle
-    function handleFormSubmit() {
-        const name = document.getElementById('input-name').value; if(!name) return;
-        const formData = new FormData();
-        formData.append('editIndex', document.getElementById('edit-index').value);
-        formData.append('name', name);
-        formData.append('dabeiSeit', document.getElementById('input-seit').value);
-        formData.append('ueberMich', document.getElementById('input-ueber').value);
-        formData.append('funFact', document.getElementById('input-fun').value);
-        formData.append('instagram', document.getElementById('input-insta').value);
-        formData.append('email', document.getElementById('input-email').value);
-        if(fileToUpload) formData.append('bild', fileToUpload);
-
-        fetch(API_BASE + '?action=team_save', { method: 'POST', body: formData }).then(res => res.json()).then(resData => {
-            if(resData.success) { teamList = resData.data; renderTable(); clearForm(); alert("Erfolgreich auf Festplatte gespeichert!"); }
-        });
+    let sortiert = false; // verhindert doppeltes Speichern bei schnellen Klicks
+    async function verschiebe(von, nach) {
+        if (sortiert || nach < 0 || nach >= teamList.length || von === nach) return;
+        sortiert = true;
+        const [person] = teamList.splice(von, 1);
+        teamList.splice(nach, 0, person);
+        renderTable();
+        try {
+            // Alle neu durchnummerieren, damit es keine doppelten Plätze gibt
+            const ergebnisse = await Promise.all(teamList.map((m, i) =>
+                sb.from('team').update({ reihenfolge: i }).eq('id', m.id)));
+            const fehler = ergebnisse.find(r => r.error);
+            if (fehler) throw fehler.error;
+        } catch (err) {
+            alert('Reihenfolge speichern fehlgeschlagen: ' + err.message);
+        } finally {
+            sortiert = false;
+            loadDataFromServer();
+        }
     }
 
-    function editMember(index) {
-        const m = teamList[index];
+    async function handleFormSubmit() {
+        const name = document.getElementById('input-name').value.trim(); if(!name) return;
+        const editId = document.getElementById('edit-id').value;
+        const zeile = {
+            name: name,
+            dabei_seit: document.getElementById('input-seit').value,
+            ueber_mich: document.getElementById('input-ueber').value,
+            fun_fact: document.getElementById('input-fun').value,
+            instagram: document.getElementById('input-insta').value.trim().replace(/^@/, ''),
+            email: document.getElementById('input-email').value.trim(),
+            bild: document.getElementById('input-bild-link').value.trim() || null
+        };
+        const r = editId
+            ? await sb.from('team').update(zeile).eq('id', editId)
+            : await sb.from('team').insert(Object.assign({ site: SITE, reihenfolge: 9999 }, zeile));
+        if (r.error) { alert('Speichern fehlgeschlagen: ' + r.error.message); return; }
+        clearForm();
+        loadDataFromServer();
+    }
+
+    function editMember(id) {
+        const m = teamList.find(t => t.id === id);
+        if (!m) return;
         document.getElementById('input-name').value = m.name || "";
         document.getElementById('input-seit').value = m.dabeiSeit || "";
         document.getElementById('input-ueber').value = m.ueberMich || "";
         document.getElementById('input-fun').value = m.funFact || "";
         document.getElementById('input-insta').value = m.instagram || "";
         document.getElementById('input-email').value = m.email || "";
-        document.getElementById('edit-index').value = index;
+        document.getElementById('edit-id').value = id;
+        document.getElementById('input-bild-link').value = m.image || "";
+        document.getElementById('input-bild-datei').value = "";
         document.getElementById('btn-submit-text').innerText = "Speichern";
-        if(m.image) {
-            document.getElementById('preview-img-element').src = bildUrl(m.image);
-            document.getElementById('preview-img-element').style.display = 'block';
-            document.getElementById('upload-text').style.display = 'none';
-        }
+        zeigeBildVorschau();
     }
 
-    function deleteMember(index) {
-        if(confirm("Löschen?")) {
-            fetch(API_BASE + '?action=team_delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ index: index }) })
-            .then(res => res.json()).then(resData => { if(resData.success) { teamList = resData.data; renderTable(); } });
-        }
+    async function deleteMember(id) {
+        if(!confirm("Löschen?")) return;
+        const r = await sb.from('team').delete().eq('id', id);
+        if (r.error) { alert('Löschen fehlgeschlagen: ' + r.error.message); return; }
+        loadDataFromServer();
     }
 
     function clearForm() {
-        document.getElementById('input-name').value = ""; document.getElementById('input-seit').value = "";
-        document.getElementById('input-ueber').value = ""; document.getElementById('input-fun').value = "";
-        document.getElementById('input-insta').value = ""; document.getElementById('input-email').value = "";
-        document.getElementById('edit-index').value = "-1"; document.getElementById('btn-submit-text').innerText = "Hinzufügen";
+        ['input-name','input-seit','input-ueber','input-fun','input-insta','input-email','input-bild-link','input-bild-datei'].forEach(i => document.getElementById(i).value = "");
+        document.getElementById('edit-id').value = ""; document.getElementById('btn-submit-text').innerText = "Hinzufügen";
         document.getElementById('preview-img-element').style.display = 'none'; document.getElementById('upload-text').style.display = 'block';
-        fileToUpload = null;
     }
   </script>
 </body>

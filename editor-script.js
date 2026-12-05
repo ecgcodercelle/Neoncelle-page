@@ -2,15 +2,12 @@ let lokaleDaten = [];
 let loeschModusAktiv = false;
 
 const canvas = document.getElementById('editor-canvas');
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
 const deleteModeBtn = document.getElementById('delete-mode-btn');
 
-// 1. Daten vom Server laden beim Start
+// 1. Galerie aus Supabase laden beim Start
 async function initialisieren() {
     try {
-        const antwort = await fetch(API_BASE + '?action=galerie_list');
-        lokaleDaten = await antwort.json();
+        lokaleDaten = await datenLaden('galerie');
         renderCanvas();
     } catch (f) {
         console.error("Fehler beim Laden der Daten:", f);
@@ -54,40 +51,34 @@ function erstelleBildAufCanvas(daten, index) {
     macheSkalierbar(item, index);
 }
 
-// 3. Logik zum Verschieben mit der Maus
+// 3. Verschieben mit Maus, Finger oder Stift
 function macheVerschiebbar(element, index) {
     let aktiv = false;
-    let StartX, StartY;
+    let startX, startY;
+    element.style.touchAction = 'none';
 
-    element.addEventListener('mousedown', (e) => {
-        if (loeschModusAktiv) return; 
+    element.addEventListener('pointerdown', (e) => {
+        if (loeschModusAktiv || e.button !== 0) return;
+        e.preventDefault();
         aktiv = true;
         element.classList.add('active');
-        StartX = e.clientX - element.offsetLeft;
-        StartY = e.clientY - element.offsetTop;
+        element.setPointerCapture(e.pointerId);
+        startX = e.clientX - element.offsetLeft;
+        startY = e.clientY - element.offsetTop;
     });
 
-    document.addEventListener('mousemove', (e) => {
-        if (!aktiv || loeschModusAktiv) return;
-        let neuX = e.clientX - StartX;
-        let neuY = e.clientY - StartY;
-
-        if(neuX < 0) neuX = 0;
-        if(neuY < 0) neuY = 0;
-
+    element.addEventListener('pointermove', (e) => {
+        if (!aktiv) return;
+        const neuX = Math.max(0, Math.round(e.clientX - startX));
+        const neuY = Math.max(0, Math.round(e.clientY - startY));
         element.style.left = `${neuX}px`;
         element.style.top = `${neuY}px`;
-
-        lokaleDaten[index].position.x = neuX;
-        lokaleDaten[index].position.y = neuY;
+        lokaleDaten[index].position = { x: neuX, y: neuY };
     });
 
-    document.addEventListener('mouseup', () => {
-        if(aktiv) {
-            aktiv = false;
-            element.classList.remove('active');
-        }
-    });
+    const ende = () => { aktiv = false; element.classList.remove('active'); };
+    element.addEventListener('pointerup', ende);
+    element.addEventListener('pointercancel', ende);
 }
 
 // 4. Proportionales Vergrößern/Verkleinern per Mausrad
@@ -112,64 +103,92 @@ function macheSkalierbar(element, index) {
     }, { passive: false });
 }
 
-// 5. Drag & Drop Upload-Zone Events
-dropZone.addEventListener('click', () => fileInput.click());
-dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
-    e.preventDefault();
-    dropZone.classList.remove('dragover');
-    // Korrektur: Extrahiert die erste echte Datei aus dem Drag-Event
-    if (e.dataTransfer.files.length) uploadDatei(e.dataTransfer.files[0]);
-});
-fileInput.addEventListener('change', () => {
-    // Korrektur: Extrahiert die erste echte Datei aus dem Input-Feld
-    if (fileInput.files.length) uploadDatei(fileInput.files[0]);
-});
-
-// 6. Datei an das Backend senden mit sofortiger JSON-Synchronisation
-async function uploadDatei(echteDatei) {
-    const formData = new FormData();
-    formData.append('bild', echteDatei);
-
-    try {
-        const antwort = await fetch(API_BASE + '?action=galerie_upload', { method: 'POST', body: formData });
-        const ergebnis = await antwort.json();
-
-        // Ein unsichtbares Image-Objekt laden, um das exakte Format (Hochkant/Quer) zu ermitteln
-        const tempImg = new Image();
-        tempImg.src = bildUrl(ergebnis.pfad);
-
-        tempImg.onload = async function() {
-            let startBreite = 300;
-            let startHoehe = Math.round((tempImg.naturalHeight / tempImg.naturalWidth) * startBreite);
-
-            // Wir holen uns die frisch geschriebenen Daten von der Schnittstelle
-            const frischAntwort = await fetch(API_BASE + '?action=galerie_list');
-            lokaleDaten = await frischAntwort.json();
-
-            // Wir aktualisieren den gerade erstellten Eintrag mit den korrekten Proportionsmaßen
-            const aktuellerIndex = ergebnis.neuerIndex;
-            if (lokaleDaten[aktuellerIndex]) {
-                lokaleDaten[aktuellerIndex].breite = startBreite;
-                lokaleDaten[aktuellerIndex].hoehe = startHoehe;
-            }
-
-            // Direkt wieder über die Schnittstelle speichern
-            await fetch(API_BASE + '?action=galerie_save', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(lokaleDaten)
-            });
-
-            // Spielfeld komplett frisch zeichnen
-            renderCanvas();
-        };
-    } catch (f) {
-        console.error("Upload- oder Sync-Fehler:", f);
-        alert('Upload fehlgeschlagen');
-    }
+// 5. Bilder hochladen (Supabase Storage: <SITE>/galerie/bilder/) und auf die Fläche legen
+function bildMasse(url) {
+    return new Promise(res => {
+        const i = new Image();
+        i.onload = () => res({ breite: 300, hoehe: Math.round((i.naturalHeight / i.naturalWidth) * 300) || 200 });
+        i.onerror = () => res({ breite: 300, hoehe: 200 });
+        i.src = url;
+    });
 }
+function legeAufFlaeche(pfad, beschreibung, masse, versatz) {
+    lokaleDaten.push({
+        bilderpfad: pfad, beschreibung: beschreibung || '',
+        position: { x: 50 + (versatz % 5) * 40, y: 50 + (versatz % 5) * 40 },
+        breite: masse.breite, hoehe: masse.hoehe
+    });
+}
+
+// Dateien hochladen und auf die Fläche legen (Dateiauswahl UND Drag & Drop)
+let uploadLaeuft = false;
+async function dateienHochladen(dateien, beschr) {
+    dateien = Array.from(dateien).filter(f => f.type.startsWith('image/'));
+    const status = document.getElementById('upload-status');
+    if (!dateien.length) { status.textContent = 'Keine Bilddateien gefunden.'; return; }
+    if (uploadLaeuft) { status.textContent = 'Bitte warten, es läuft noch ein Upload …'; return; }
+    uploadLaeuft = true;
+    let geschafft = 0;
+    try {
+        for (let i = 0; i < dateien.length; i++) {
+            status.textContent = `Lade hoch … ${i + 1} / ${dateien.length}`;
+            try {
+                const pfad = await bildHochladen('galerie', dateien[i]);
+                legeAufFlaeche(pfad, beschr || dateien[i].name, await bildMasse(bildUrl(pfad)), lokaleDaten.length);
+                geschafft++;
+            } catch (f) {
+                status.textContent = `Fehler bei "${dateien[i].name}": ${f.message}`;
+                alert(`Upload fehlgeschlagen (${dateien[i].name}): ${f.message}`);
+            }
+        }
+        renderCanvas();
+        if (geschafft) status.textContent = `${geschafft} Bild(er) hinzugefügt — jetzt "Änderungen speichern" klicken, damit sie live gehen.`;
+    } finally { uploadLaeuft = false; }
+}
+
+document.getElementById('upload-btn').addEventListener('click', async () => {
+    const eingabe = document.getElementById('upload-input');
+    if (!eingabe.files.length) { alert('Bitte erst Bilder auswählen.'); return; }
+    await dateienHochladen(eingabe.files, document.getElementById('upload-beschreibung').value.trim());
+    eingabe.value = '';
+    document.getElementById('upload-beschreibung').value = '';
+});
+
+// Drag & Drop: auf die Drop-Zone ODER direkt auf die Arbeitsfläche
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('click', () => document.getElementById('upload-input').click());
+[dropZone, canvas].forEach(ziel => {
+    ['dragenter', 'dragover'].forEach(ev => ziel.addEventListener(ev, e => {
+        if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
+        e.preventDefault(); ziel.classList.add('drag');
+    }));
+    ['dragleave', 'drop'].forEach(ev => ziel.addEventListener(ev, () => ziel.classList.remove('drag')));
+    ziel.addEventListener('drop', e => {
+        if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        dateienHochladen(e.dataTransfer.files, document.getElementById('upload-beschreibung').value.trim());
+    });
+});
+// Bilder, die versehentlich neben die Fläche fallen, nicht im Browser öffnen
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
+
+// 6. Alle Bilder aus dem Storage-Ordner einlesen, die noch nicht in der Galerie sind
+document.getElementById('ordner-btn').addEventListener('click', async () => {
+    try {
+        const namen = await bilderListe('galerie');
+        const vorhanden = new Set(lokaleDaten.map(d => d.bilderpfad));
+        let neu = 0;
+        for (const n of namen) {
+            const pfad = `${SITE}/galerie/bilder/${n}`;
+            if (vorhanden.has(pfad)) continue;
+            legeAufFlaeche(pfad, n, await bildMasse(bildUrl(pfad)), neu);
+            neu++;
+        }
+        renderCanvas();
+        alert(neu + ' neue(s) Bild(er) aus dem Ordner hinzugefügt. Größe/Position anpassen, dann "Änderungen speichern".');
+    } catch (f) { alert('Ordner konnte nicht gelesen werden: ' + f.message); }
+});
 
 // 7. Löschmodus umschalten
 if (deleteModeBtn) {
@@ -204,14 +223,11 @@ function anpassenGlobaleGroesse(zielBreite, zielHoehe) {
     renderCanvas();
 }
 
-// 9. Änderungen dauerhaft in data.json sichern
+// 9. Speichern: ganze Galerie atomar in der Datenbank ersetzen (Recht "galerie")
 document.getElementById('save-btn').addEventListener('click', async () => {
-    const antwort = await fetch(API_BASE + '?action=galerie_save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(lokaleDaten)
-    });
-    if (antwort.ok) alert('Erfolgreich gespeichert!');
+    const { error } = await sb.rpc('galerie_speichern', { p_site: SITE, p: lokaleDaten });
+    if (error) { alert('Speichern fehlgeschlagen: ' + error.message); return; }
+    alert('Galerie gespeichert ✔ — ist sofort live.');
 });
 
-document.addEventListener('DOMContentLoaded', initialisieren);
+document.addEventListener('admin-angemeldet', initialisieren);

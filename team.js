@@ -2,11 +2,10 @@ window.addEventListener('DOMContentLoaded', () => {
     loadTeamData();
 });
 
-// Holt die Profile live aus der team.json über deine Server-API
+// Holt die Profile aus Supabase
 // REINER FUNKTIONSAUFRUF OHNE EIGENSTÄNDIGES EVENT-LISTENER
 function loadTeamData() {
-    fetch(API_BASE + '?action=team_list')
-        .then(res => res.json())
+    datenLaden('team')
         .then(teamList => {
             renderTeamCards(teamList);
         })
@@ -37,20 +36,20 @@ function renderTeamCards(teamList) {
 
         // Prüfen ob ein Bild vorhanden ist
         const imageHtml = member.image
-            ? `<img src="${bildUrl(member.image)}?v=${Date.now()}" alt="${member.name}">`
+            ? `<img src="${esc(bildUrl(member.image))}" alt="${esc(member.name)}">`
             : `<div style="font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-alt);">Kein Bild</div>`;
 
         // Social Media Icons
         let socialHtml = "";
         if (member.instagram) {
             socialHtml += `
-                <a href="https://instagram.com{member.instagram}" target="_blank" class="team-social-item">
+                <a href="https://instagram.com/${encodeURIComponent(member.instagram)}" target="_blank" class="team-social-item">
                     📸 <span>Insta</span>
                 </a>`;
         }
         if (member.email) {
             socialHtml += `
-                <a href="mailto:${member.email}" class="team-social-item">
+                <a href="mailto:${esc(member.email)}" class="team-social-item">
                     ✉️ <span>E-Mail</span>
                 </a>`;
         }
@@ -63,23 +62,23 @@ function renderTeamCards(teamList) {
                 <div class="team-card-meta">
                     <div>
                         <div class="team-pink-label">NAME:</div>
-                        <div class="team-display-field">${member.name || '-'}</div>
+                        <div class="team-display-field">${esc(member.name) || '-'}</div>
                     </div>
                     <div style="margin-top: 5px;">
                         <div class="team-pink-label">Dabei seit:</div>
-                        <div class="team-display-field">${member.dabeiSeit || '-'}</div>
+                        <div class="team-display-field">${esc(member.dabeiSeit) || '-'}</div>
                     </div>
                 </div>
             </div>
 
             <div class="team-card-block">
                 <div class="team-pink-label">ÜBER MICH:</div>
-                <div class="team-display-field team-tall-field">${member.ueberMich || '-'}</div>
+                <div class="team-display-field team-tall-field">${esc(member.ueberMich) || '-'}</div>
             </div>
 
             <div class="team-card-block">
                 <div class="team-pink-label">Fun fact:</div>
-                <div class="team-display-field">${member.funFact || '-'}</div>
+                <div class="team-display-field">${esc(member.funFact) || '-'}</div>
             </div>
 
             <div class="team-card-block">

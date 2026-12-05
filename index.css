@@ -9,6 +9,7 @@
   display: flex;
   align-items: center;
   overflow: hidden;
+  text-align: center;
 }
 .hero-bg {
   position: absolute; inset: 0;
@@ -26,12 +27,13 @@
 .hero-tag { margin-bottom: 30px; animation: fadeInUp 0.6s ease both; }
 .hero-title { margin-bottom: 24px; animation: fadeInUp 0.6s 0.1s ease both; }
 .hero-neon {
+  font-size: 10rem;
   -webkit-text-stroke: 2px var(--accent-pink);
   text-shadow: 0 0 40px rgb(255, 251, 0), 0 0 80px rgb(238, 255, 0);
   display: inline-block;
 }
-.hero-sub { font-size: 1.2rem; max-width: 500px; margin-bottom: 40px; animation: fadeInUp 0.6s 0.2s ease both; }
-.hero-actions { display: flex; gap: 16px; flex-wrap: wrap; animation: fadeInUp 0.6s 0.3s ease both; }
+.hero-sub { font-size: 1.2rem; max-width: 500px; margin: 0 auto 40px auto; text-align: center; animation: fadeInUp 0.6s 0.2s ease both; }
+.hero-actions { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; animation: fadeInUp 0.6s 0.3s ease both; }
 .hero-scroll { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); }
 
 .scroll-indicator {
@@ -66,7 +68,12 @@
   font-weight: 900;
   font-style: normal;
 }
-
+/* --- Galerie --- */
+.button-sozial{
+  position: relative;
+  top: 30px;
+  float: right;
+}
 /* --- Tagline Chips: jedes Wort in eigenem Look --- */
 .tag-chip {
   display: inline-block;
@@ -78,8 +85,8 @@
 }
 .tag-chip--glow-text {
   padding: 0;
-  color: var(--accent-pink);
-  text-shadow: 0 0 10px rgba(222,93,147,0.8), 0 0 24px rgba(222,93,147,0.45);
+  color: var(--accent-neon);
+  text-shadow: 0 0 20px rgba(222,93,147,0.8), 0 0 24px rgba(222,93,147,0.45);
 }
 .tag-chip--bright {
   background: radial-gradient(ellipse at center, rgba(255,255,255,0.95), rgba(255,255,255,0.25) 75%);
@@ -87,7 +94,7 @@
   box-shadow: 0 0 22px rgba(255,255,255,0.55), 0 0 40px rgba(255,255,255,0.25);
 }
 .tag-chip--outline {
-  border: 2px solid var(--accent-pink);
+  border: 2px solid var(--accent-neon);
   color: var(--accent-pink);
   background: rgba(222,93,147,0.08);
   padding: 1px 12px;
@@ -104,7 +111,8 @@
   border: 2px solid var(--text-primary);
   transform: rotate(2deg);
 }
-.about-stats { display: flex; gap: 40px; }
+
+.about-stats { display: flex; gap: 40px;}
 .about-signature {
   margin-top: 28px;
   display: flex;
@@ -123,15 +131,16 @@
 .sig-are {
   font-size: 1.45rem;
   font-weight: 800;
+  color: var(--accent-neon);
 }
 .sig-neon {
   font-size: 2.6rem;
   font-weight: 900;
   letter-spacing: 0.06em;
-  text-shadow: 0 0 16px rgba(222,93,147,0.75), 0 0 36px rgba(222,93,147,0.4);
+  text-shadow: 0 0 26px var(--accent-neon), 0 0 36px rgba(222,93,147,0.4);
 }
 .stat { display: flex; flex-direction: column; gap: 4px; }
-.stat-num { font-size: 2.5rem; font-weight: 900; color: var(--accent-pink); line-height: 1; }
+.stat-num { font-size: 2.5rem; font-weight: 900; color: var(--accent-neon); line-height: 1; }
 .stat-label { font-family: var(--font-alt); font-size: 0.85rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; }
 .about-img-wrap { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-color); box-shadow: var(--shadow-card); }
 .about-img-wrap img { width: 100%; height: 500px; object-fit: cover; }

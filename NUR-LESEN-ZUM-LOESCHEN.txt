@@ -1,0 +1,1 @@
+Diese Ordner im Projekt LÖSCHEN (werden nicht mehr gebraucht): google-apps-script/  und  daten/

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Konten & Rechte</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <link rel="stylesheet" href="mobile.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .konten-wrap { max-width: 980px; margin: 0 auto; padding: 120px 20px 60px; }
+    .karte { background:#111; border:1px solid #2a2a2a; border-radius:14px; padding:20px; margin-bottom:22px; }
+    .karte h2 { margin:0 0 12px; color:#D7EC2D; font-size:1.2rem; }
+    .karte input[type=text], .karte input[type=email], .karte input[type=password] { padding:10px; border-radius:8px; border:1px solid #444; background:#1a1a1a; color:#fff; width:100%; box-sizing:border-box; margin-bottom:10px; }
+    .rechte-grid { display:flex; flex-wrap:wrap; gap:10px 18px; margin:6px 0 12px; }
+    .rechte-grid label { color:#ddd; font-size:.92rem; cursor:pointer; }
+    .konto-zeile { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:12px 0; border-top:1px solid #222; }
+    .konto-zeile:first-of-type { border-top:0; }
+    .chip { display:inline-block; background:#1d1d1d; border:1px solid #333; color:#D7EC2D; border-radius:999px; padding:2px 10px; font-size:.78rem; margin:2px 4px 2px 0; }
+    .hint { color:#aaa; font-size:.85rem; } .ok{color:#7CFC8A} .err{color:#ff0055}
+    @media (max-width:480px){ .konten-wrap{padding:100px 12px 40px} }
+  </style>
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="admins"></script>
+
+  <main class="konten-wrap">
+    <h1 class="admin-title">Konten & Rechte 👤</h1>
+    <p class="hint">
+      Jedes Konto bekommt nur die Rechte, die es braucht. Änderungen gelten sofort und werden
+      <b>serverseitig von Supabase erzwungen</b> (Events, Team, FAQ, Galerie, Texte, Umfrage, Konten).
+    </p>
+    <div id="status" class="hint"></div>
+
+    <section class="karte">
+      <h2>Konto anlegen / ändern</h2>
+      <input type="email" id="k-name" placeholder="E-Mail des Kontos (z. B. anna@mail.de)" autocomplete="off">
+      <input type="password" id="k-pw" placeholder="Passwort nur für NEUE Konten (min. 8 Zeichen) — bei bestehenden leer lassen" autocomplete="new-password">
+      <div class="rechte-grid" id="k-rechte"></div>
+      <button class="btn-submit-action" onclick="kontoSpeichern()">Speichern</button>
+    </section>
+
+    <section class="karte">
+      <h2>Vorhandene Konten</h2>
+      <div id="konten-liste"></div>
+    </section>
+
+    <section class="karte">
+      <h2>Mein Passwort ändern</h2>
+      <input type="password" id="pw-alt" placeholder="Altes Passwort" autocomplete="current-password">
+      <input type="password" id="pw-neu" placeholder="Neues Passwort (min. 8 Zeichen)" autocomplete="new-password">
+      <button class="btn-submit-action" onclick="passwortAendern()">Passwort ändern</button>
+    </section>
+  </main>
+
+  <script>
+    const RECHTE = {
+      events: '📅 Events', team: '⚡ Team', faq: '❓ FAQ', galerie: '🖼️ Galerie',
+      texte: '📝 Texte', umfrage: '🗳️ Umfrage', admins: '👤 Konten verwalten'
+    };
+    let konten = [];
+    const statusEl = document.getElementById('status');
+    function meldung(t, fehler) { statusEl.className = fehler ? 'err' : 'ok'; statusEl.textContent = t; }
+
+    document.getElementById('k-rechte').innerHTML = Object.keys(RECHTE).map(r =>
+      `<label><input type="checkbox" value="${r}"> ${RECHTE[r]}</label>`).join('');
+
+    async function laden() {
+      const a = await sb.rpc('konten_liste', { p_site: SITE });
+      if (a.error) { meldung(a.error.message, true); return; }
+      konten = a.data || [];
+      document.getElementById('konten-liste').innerHTML = konten.map((k, i) => `
+        <div class="konto-zeile">
+          <div><strong>${esc(k.email)}</strong><br>${(k.rechte || []).map(r => `<span class="chip">${esc(RECHTE[r] || r)}</span>`).join('') || '<span class="hint">keine Rechte</span>'}</div>
+          <div class="action-btn-group">
+            <button class="btn-edit" onclick="bearbeiten(${i})">Bearbeiten</button>
+            <button class="btn-delete" onclick="loeschen(${i})">Entfernen</button>
+          </div>
+        </div>`).join('') || '<p class="hint">Noch keine Konten.</p>';
+    }
+
+    function bearbeiten(i) {
+      const k = konten[i];
+      document.getElementById('k-name').value = k.email;
+      document.getElementById('k-pw').value = '';
+      document.querySelectorAll('#k-rechte input').forEach(c => { c.checked = (k.rechte || []).includes(c.value); });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function kontoSpeichern() {
+      const email = document.getElementById('k-name').value.trim();
+      const pw = document.getElementById('k-pw').value;
+      const rechte = [...document.querySelectorAll('#k-rechte input:checked')].map(c => c.value);
+      if (!email) return meldung('Bitte E-Mail eintragen.', true);
+
+      // Neues Konto: über einen Wegwerf-Client registrieren, damit DEINE Sitzung bleibt.
+      if (pw) {
+        if (pw.length < 8) return meldung('Passwort: mindestens 8 Zeichen.', true);
+        const temp = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+        const su = await temp.auth.signUp({ email, password: pw });
+        if (su.error && !/already/i.test(su.error.message)) return meldung('Konto anlegen fehlgeschlagen: ' + su.error.message, true);
+      }
+      const r = await sb.rpc('konto_rechte_setzen', { p_site: SITE, p_email: email, p_rechte: rechte });
+      if (r.error) {
+        meldung(r.error.message + (/Kein Konto/.test(r.error.message) ? ' — Passwort eintragen, um es neu anzulegen (oder im Supabase-Dashboard unter Authentication → Users).' : ''), true);
+        return;
+      }
+      meldung('Gespeichert ✔' + (pw ? ' (falls "Confirm email" an ist, muss die Person erst die Bestätigungsmail klicken)' : ''));
+      document.getElementById('k-name').value = ''; document.getElementById('k-pw').value = '';
+      document.querySelectorAll('#k-rechte input').forEach(c => c.checked = false);
+      laden();
+    }
+
+    async function loeschen(i) {
+      if (!confirm(`Rechte von "${konten[i].email}" entfernen? (Das Login-Konto selbst bleibt in Supabase, hat aber keinen Zugriff mehr.)`)) return;
+      const r = await sb.rpc('konto_entfernen', { p_site: SITE, p_user_id: konten[i].user_id });
+      if (r.error) { meldung(r.error.message, true); return; }
+      meldung('Entfernt ✔'); laden();
+    }
+
+    async function passwortAendern() {
+      const neu = document.getElementById('pw-neu').value;
+      if (neu.length < 8) return meldung('Neues Passwort: mindestens 8 Zeichen.', true);
+      const me = window.ADMIN_INFO;
+      const chk = await sb.auth.signInWithPassword({ email: me.benutzer, password: document.getElementById('pw-alt').value });
+      if (chk.error) return meldung('Altes Passwort stimmt nicht.', true);
+      const r = await sb.auth.updateUser({ password: neu });
+      if (r.error) return meldung(r.error.message, true);
+      document.getElementById('pw-alt').value = ''; document.getElementById('pw-neu').value = '';
+      meldung('Passwort geändert ✔');
+    }
+
+    document.addEventListener('admin-angemeldet', laden);
+  </script>
+</body>
+</html>

@@ -2,28 +2,34 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
+  <script src="sperre.js" data-sperren></script>
+  <noscript><meta http-equiv="refresh" content="0; url=weihnachten.html" /></noscript>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Neon Celle — ECG Celle Jugend</title>
   <meta name="description" content="Neon Celle – die Jugendgruppe der Evangelischen Christengemeinde Celle. Events, Fotos und mehr." />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="index.css" />
+  <link rel="stylesheet" href="lifeplan.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
+  <link rel="stylesheet" href="mobile.css" />
 </head>
 <body>
 
   <!-- ===== NAVIGATION (wird aus header.html geladen) ===== -->
   <div id="site-header"></div>
   <script src="header-loader.js" data-type="public"></script>
-
   <!-- ===== HERO ===== -->
   <section class="hero" id="home">
+
     <div class="hero-bg"></div>
+
     <div class="container hero-content">
       <h1 class="hero-title">
-        Wir sind<br/><span class="accent hero-neon">NEON</span><br/>CELLE
+        Willkommen bei<br/><span class="accent hero-neon">NEON</span>
       </h1>
       <p class="hero-sub">
-        Eine Jugend, die lebt, glaubt und Spaß hat.<br/>
+        Eine Jugend, die lebt und  glaubt.<br/>
         Freitags in Celle — du bist eingeladen.
       </p>
 
@@ -33,6 +39,9 @@
         </div>
       </div>
     </div>
+        <div class="hero-logo-box">
+    <img src="logo_ohne_text.png" alt="Neon Logo" class="hero-logo">
+  </div>
   </section>
 
 
@@ -51,25 +60,29 @@
           — so wollen wir für andere Menschen sein<span class="tagline-dot">.</span><br/>
           <span class="tag-chip tag-chip--tilt-alt">Nicht zu unterschätzen</span><span class="tagline-dot">.</span> In dieser Welt, doch <span class="tag-chip tag-chip--glow-text">nicht von dieser Welt</span><span class="tagline-dot">.</span>
         </p>
-        <p>Neon Celle ist die Jugendgruppe der Evangelischen Christengemeinde Celle. Wir treffen uns regelmäßig, feiern Events, fahren auf Freizeiten und sind füreinander da.</p>
+        <p>Neon Celle ist die Jugendgruppe der Ecclesia Celle. Wir treffen uns regelmäßig, Freitags 19:00 Uhr feiern Events, fahren auf Freizeiten und sind füreinander da.</p>
         <br/>
         <p>Egal ob du schon dabei bist oder zum ersten Mal kommst — bei uns bist du willkommen.</p>
         <br/>
         <div class="about-stats">
           <div class="stat">
-            <span class="stat-num">20+</span>
+            <span class="stat-label">Mehr als</span>
+            <span class="stat-num" data-count="20">0 </span>
             <span class="stat-label">Jugendliche</span>
           </div>
           <div class="stat">
-            <span class="stat-num">4x</span>
+            <span class="stat-label">min.</span>
+            <span class="stat-num" data-count="4" data-suffix="x">0x</span>
             <span class="stat-label">im Monat</span>
           </div>
           <div class="stat">
-            <span class="stat-num">100%</span>
+            <span class="stat-label">über</span>
+            <span class="stat-num" data-count="100" data-suffix="%">0%</span>
             <span class="stat-label">Glaube</span>
           </div>
           <div class="stat">
-            <span class="stat-num">100%</span>
+            <span class="stat-label">min.</span>
+            <span class="stat-num" data-count="100" data-suffix="%">0%</span>
             <span class="stat-label">Spaß</span>
           </div>
         </div>
@@ -93,7 +106,7 @@
       <div class="section-header">
         <span class="section-label">Kalender</span>
         <h2 class="section-title">Nächste <span class="accent">Events</span></h2>
-        <p class="section-subtitle">Was als nächstes ansteht — bleib immer up to date.</p>
+        <p class="section-subtitle" data-text="events/untertitel">Was als nächstes ansteht — bleib immer up to date.</p>
       </div>
       
       <!-- Der automatische Empfänger-Korb für dein JavaScript -->
@@ -124,10 +137,11 @@
   <section class="section" id="gallery">
     <div class="container">
       <div class="section-header">
+        <button class="button-sozial btn btn-primary" href="">Unser insta</button>
         <span class="section-label">Momente</span>
         <h2 class="section-title">Unsere <span class="accent">Galerie</span></h2>
-        <p class="section-subtitle">Hier findest unsere Lieblingsmomente.</p>
-  
+        <p class="section-subtitle" data-text="galerie/untertitel">Hier findest unsere Lieblingsmomente.</p>
+        
       </div>
 
       <!-- Das Skript wirft die Bilder genau hier hinein -->
@@ -164,20 +178,46 @@
     </div>
   </footer>
   <!-- ===== SCRIPTS ===== -->
+   <script>
+(function () {
+  const DURATION = 2000; // Dauer in ms
+
+  function countUp(el) {
+    const target = parseInt(el.dataset.count, 10);
+    const suffix = el.dataset.suffix || '';
+    const start = performance.now();
+
+    function tick(now) {
+      const progress = Math.min((now - start) / DURATION, 1);
+      const eased = 1 - Math.pow(1 - progress, 3); // easeOutCubic
+      el.textContent = Math.round(target * eased) + suffix;
+      if (progress < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  const stats = document.querySelector('.about-stats');
+  if (!stats) return;
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        stats.querySelectorAll('.stat-num[data-count]').forEach(countUp);
+        observer.disconnect(); // nur einmal abspielen
+      }
+    });
+  }, { threshold: 0.4 });
+
+  observer.observe(stats);
+})();
+</script>
   <script src="lifeplan.js"></script>
  
   <script src="bibelversladen.js"></script>
   <script src="script_galerie.js"></script>
   <script src="team.js"></script>
   <script src="faq.js"></script>
-<script>
-  window.addEventListener('DOMContentLoaded', () => {
-      // Startet die nackte Server-Engine ohne Speicher-Blockaden
-      if (typeof loadEvents === 'function') loadEvents(); 
-      if (typeof loadTeamData === 'function') loadTeamData();
-      if (typeof loadMainFaqData === 'function') loadMainFaqData();
-  });
-</script>
+
 
 </body>
 </html>

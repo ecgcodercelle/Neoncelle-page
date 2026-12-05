@@ -17,10 +17,10 @@ async function init() {
     }
 
     try {
-        const res = await fetch(API_BASE + "?action=umfrage_list");
-        const alle = await res.json();
-        const aktive = alle.filter(u => u.aktiv);
-        renderListe(aktive);
+        const { data, error } = await sb.from("umfragen").select("id,titel,beschreibung,custom_link")
+            .eq("site", SITE).eq("aktiv", true).order("erstellt_am", { ascending: false });
+        if (error) throw error;
+        renderListe(data || []);
     } catch (err) {
         listeEl.innerHTML = `<p style="color:#ff0055;">Umfragen konnten nicht geladen werden.</p>`;
     }
@@ -36,16 +36,16 @@ function renderListe(liste) {
         if (u.custom_link) {
             return `
                 <div class="umfrage-card">
-                    <h3>${u.titel}</h3>
-                    <p>${u.beschreibung || ""}</p>
-                    <a class="btn btn-primary" href="${u.custom_link}" target="_blank" rel="noopener">Zur Umfrage ⚡</a>
+                    <h3>${esc(u.titel)}</h3>
+                    <p>${esc(u.beschreibung)}</p>
+                    <a class="btn btn-primary" href="${esc(sicherUrl(u.custom_link))}" target="_blank" rel="noopener">Zur Umfrage ⚡</a>
                 </div>
             `;
         }
         return `
             <div class="umfrage-card">
-                <h3>${u.titel}</h3>
-                <p>${u.beschreibung || ""}</p>
+                <h3>${esc(u.titel)}</h3>
+                <p>${esc(u.beschreibung)}</p>
                 <button class="btn btn-primary" onclick="starteUmfrage(${u.id})">Teilnehmen ⚡</button>
             </div>
         `;
@@ -61,34 +61,39 @@ function starteUmfrage(id) {
 async function ladeUmfrageDetail(id) {
     detailEl.innerHTML = "Lade Umfrage...";
     try {
-        const res = await fetch(API_BASE + `?action=umfrage_get&id=${id}`);
-        const umfrage = await res.json();
-        if (!res.ok) throw new Error(umfrage.error || "Umfrage nicht gefunden.");
+        const { data: umfrage, error } = await sb.from("umfragen")
+            .select("id,titel,beschreibung,custom_link,fragen:umfrage_fragen(id,frage_text,frage_typ,reihenfolge,optionen:umfrage_optionen(id,option_text,reihenfolge))")
+            .eq("id", id).eq("site", SITE).eq("aktiv", true).maybeSingle();
+        if (error) throw new Error(error.message);
+        if (!umfrage) throw new Error("Umfrage nicht gefunden oder nicht mehr aktiv.");
 
         if (umfrage.custom_link) {
-            window.location.href = umfrage.custom_link;
+            const ziel = sicherUrl(umfrage.custom_link);
+            if (ziel) window.location.href = ziel;
             return;
         }
+        umfrage.fragen.sort((a, b) => a.reihenfolge - b.reihenfolge);
+        umfrage.fragen.forEach(f => f.optionen.sort((a, b) => a.reihenfolge - b.reihenfolge));
 
         renderFormular(umfrage);
     } catch (err) {
-        detailEl.innerHTML = `<p style="color:#ff0055;">${err.message}</p>`;
+        detailEl.innerHTML = `<p style="color:#ff0055;">${esc(err.message)}</p>`;
     }
 }
 
 function renderFormular(umfrage) {
-    let html = `<div class="umfrage-card"><h3>${umfrage.titel}</h3><p>${umfrage.beschreibung || ""}</p>`;
+    let html = `<div class="umfrage-card"><h3>${esc(umfrage.titel)}</h3><p>${esc(umfrage.beschreibung)}</p>`;
     html += `<form id="teilnahme-form">`;
 
     umfrage.fragen.forEach(frage => {
-        html += `<div class="umfrage-frage-block"><span class="frage-label">${frage.frage_text}</span>`;
+        html += `<div class="umfrage-frage-block"><span class="frage-label">${esc(frage.frage_text)}</span>`;
 
         if (frage.frage_typ === "choice") {
             frage.optionen.forEach(o => {
                 html += `
                     <label class="umfrage-option-row">
                         <input type="radio" name="frage-${frage.id}" value="${o.id}" required>
-                        <span>${o.option_text}</span>
+                        <span>${esc(o.option_text)}</span>
                     </label>
                 `;
             });
@@ -97,7 +102,7 @@ function renderFormular(umfrage) {
                 html += `
                     <label class="umfrage-option-row">
                         <input type="checkbox" name="frage-${frage.id}" value="${o.id}">
-                        <span>${o.option_text}</span>
+                        <span>${esc(o.option_text)}</span>
                     </label>
                 `;
             });
@@ -105,7 +110,7 @@ function renderFormular(umfrage) {
             html += `<select class="umfrage-select" name="frage-${frage.id}" required>
                         <option value="" disabled selected>Bitte wählen...</option>`;
             frage.optionen.forEach(o => {
-                html += `<option value="${o.id}">${o.option_text}</option>`;
+                html += `<option value="${o.id}">${esc(o.option_text)}</option>`;
             });
             html += `</select>`;
         } else {
@@ -145,13 +150,8 @@ function renderFormular(umfrage) {
 
         const statusBox = document.getElementById("teilnahme-status");
         try {
-            const res = await fetch(API_BASE + `?action=umfrage_antwort&id=${umfrage.id}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ antworten })
-            });
-            const data = await res.json();
-            if (!res.ok || !data.success) throw new Error(data.error || "Fehler beim Absenden.");
+            const { error } = await sb.rpc("umfrage_abstimmen", { p_umfrage_id: umfrage.id, p_antworten: antworten });
+            if (error) throw new Error(error.message);
 
             detailEl.innerHTML = `<div class="umfrage-card"><h3>Danke! 🎉</h3><p>Deine Antwort wurde gespeichert.</p></div>`;
         } catch (err) {

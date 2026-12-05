@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Weihnachten — Neon Celle</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="weihnachten.css" />
+</head>
+<body class="xmas">
+  <div id="schnee" aria-hidden="true"></div>
+  <div id="vorschau-banner" hidden>👀 Vorschau — offiziell erst ab dem 24.12.</div>
+
+  <!-- Gesperrt: Countdown -->
+  <main id="sperre" class="mitte" hidden>
+    <p class="section-label">Noch nicht auspacken 🎁</p>
+    <h1>Bald ist <span class="accent">Weihnachten</span></h1>
+    <div class="zaehler">
+      <div><span id="tage">0</span>Tage</div>
+      <div><span id="stunden">00</span>Stunden</div>
+      <div><span id="minuten">00</span>Minuten</div>
+      <div><span id="sekunden">00</span>Sekunden</div>
+    </div>
+    <p>Unsere Seite öffnet sich am 24. Dezember.</p>
+  </main>
+
+  <!-- Offen: erst ab dem 24.12. (oder per Vorschau-Link) -->
+  <template id="inhalt">
+    <main class="mitte">
+      <div class="stern">⭐</div>
+      <h1>Frohe <span class="accent">Weihnachten</span></h1>
+      <blockquote>
+        „Denn euch ist heute der Heiland geboren, welcher ist Christus, der HERR, in der Stadt Davids.“
+        <cite>Lukas 2,11 (Luther 1912)</cite>
+      </blockquote>
+      <p data-text="weihnachten/gruss">Wir wünschen dir ein gesegnetes Fest. Schön, dass es dich gibt! Dein NEON-Team</p>
+      <a class="btn btn-primary" href="index.html">Zur Website ⚡</a>
+    </main>
+  </template>
+
+  <script src="sperre.js"></script>
+  <script src="weihnachten.js"></script>
+</body>
+</html>

@@ -2,10 +2,9 @@ window.addEventListener('DOMContentLoaded', () => {
     loadMainFaqData();
 });
 
-// Lädt alle FAQs live über die Schnittstelle (api.php)
+// Lädt alle FAQs aus der statischen Datei Supabase
 function loadMainFaqData() {
-    fetch(API_BASE + '?action=faq_list')
-        .then(res => res.json())
+    datenLaden('faq')
         .then(faqList => {
             renderFaqAccordion(faqList);
         })
@@ -37,12 +36,12 @@ function renderFaqAccordion(faqList) {
         // Erzeugt den goldenen Balken mit schwarzer Schrift und dem Pfeil
         accordionItem.innerHTML = `
             <button class="faq-accordion-header">
-                <span>${item.frage || '-'}</span>
+                <span>${esc(item.frage) || '-'}</span>
                 <span class="faq-icon-arrow">⬇</span>
             </button>
             <div class="faq-accordion-content">
                 <div class="faq-accordion-body">
-                    ${item.antwort || '-'}
+                    ${esc(item.antwort) || '-'}
                 </div>
             </div>
         `;

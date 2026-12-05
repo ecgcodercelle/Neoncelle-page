@@ -3,8 +3,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function getCurrentDayOfCycle() {
         const now = new Date();
-        const startOfYear = new Date(now.getFullYear(), 0, 0);
-        const diff = now - startOfYear;
+        // UTC-Rechnung, damit die Sommerzeit den Tag nicht verschiebt
+        const diff = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(now.getFullYear(), 0, 0);
         const oneDay = 1000 * 60 * 60 * 24;
         const dayOfYear = Math.floor(diff / oneDay);
         
@@ -14,11 +14,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const currentDay = getCurrentDayOfCycle();
 
-    fetch('bibelverse.json')
-        .then(response => {
-            if (!response.ok) throw new Error('JSON konnte nicht geladen werden.');
-            return response.json();
-        })
+    // Verse aus Supabase (Tabelle bibelverse); Fallback: alte bibelverse.json
+    async function versListe() {
+        try {
+            if (typeof sb !== 'undefined' && sb) {
+                const { data, error } = await sb.from('bibelverse').select('tag,vers,stelle').eq('site', SITE).order('tag');
+                if (!error && data && data.length) return data.map(v => ({ day: v.tag, verse: v.vers, reference: v.stelle }));
+            }
+        } catch (e) { /* weiter mit Fallback */ }
+        const r = await fetch('bibelverse.json');
+        if (!r.ok) throw new Error('Bibelverse konnten nicht geladen werden.');
+        return r.json();
+    }
+
+    versListe()
         .then(data => {
             let todaysVerse = data.find(item => parseInt(item.day) === currentDay);
             
@@ -29,8 +38,8 @@ document.addEventListener("DOMContentLoaded", () => {
             if (todaysVerse) {
                 currentVerseId = `verse_day_${todaysVerse.day}`;
 
-                document.getElementById('bible-text').innerText = todaysVerse.verse;
-                document.getElementById('bible-ref').innerText = todaysVerse.reference;
+                document.getElementById('bible-text').textContent = todaysVerse.verse;
+                document.getElementById('bible-ref').textContent = todaysVerse.reference;
 
                 // Like-Zustand für den geladenen Vers initialisieren
                 setupLikeSystem();
@@ -41,40 +50,44 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById('bible-text').innerText = "Fehler beim Laden.";
         });
 
-    function setupLikeSystem() {
+    // Likes: Zähler liegt in Supabase (supabase/likes.sql), pro Browser ein Like je Vers
+    async function setupLikeSystem() {
         const likeBtn = document.getElementById('like-trigger');
-        const likeCountDisplay = document.getElementById('like-count');
+        const anzeige = document.getElementById('like-count');
+        const merker = `user_liked_${currentVerseId}`;
 
-        // Basis-Anzahl der globalen Likes simulieren/auslesen
-        let totalLikes = parseInt(localStorage.getItem(`global_likes_${currentVerseId}`) || Math.floor(Math.random() * 40) + 10);
-        
-        // Prüfen, ob der User diesen Vers schon geliked hat (0 oder 1)
-        let userHasLiked = localStorage.getItem(`user_liked_${currentVerseId}`) === "true";
+        let geliked = false;
+        try { geliked = localStorage.getItem(merker) === "true"; } catch (e) {}
 
-        // Ansicht beim Laden aufbauen
-        if (userHasLiked) {
-            likeBtn.classList.add('liked');
+        let anzahl = geliked ? 1 : 0; // Ersatzwert, falls die Datenbank nicht antwortet
+        try {
+            const { data, error } = await sb.from('vers_likes').select('anzahl')
+                .eq('site', SITE).eq('vers_key', currentVerseId).maybeSingle();
+            if (error) throw error;
+            anzahl = data ? data.anzahl : 0;
+        } catch (e) { console.warn('Likes nicht ladbar (supabase/likes.sql ausgeführt?)', e); }
+
+        function zeigen() {
+            likeBtn.classList.toggle('liked', geliked);
+            anzeige.textContent = anzahl;
         }
-        likeCountDisplay.innerText = totalLikes;
+        zeigen();
 
-        likeBtn.addEventListener('click', () => {
-            if (userHasLiked) {
-                // Wenn schon geliked: Like wieder abziehen
-                totalLikes -= 1;
-                userHasLiked = false;
-                likeBtn.classList.remove('liked');
-                localStorage.setItem(`user_liked_${currentVerseId}`, "false");
-            } else {
-                // Wenn noch nicht geliked: Einmalig hochzählen
-                totalLikes += 1;
-                userHasLiked = true;
-                likeBtn.classList.add('liked');
-                localStorage.setItem(`user_liked_${currentVerseId}`, "true");
+        likeBtn.addEventListener('click', async () => {
+            likeBtn.disabled = true;
+            const delta = geliked ? -1 : 1;
+            try {
+                const { data, error } = await sb.rpc('vers_like', { p_site: SITE, p_key: currentVerseId, p_delta: delta });
+                if (error) throw error;
+                anzahl = data;
+                geliked = !geliked;
+                try { localStorage.setItem(merker, String(geliked)); } catch (e) {}
+                zeigen();
+            } catch (e) {
+                console.error('Like konnte nicht gespeichert werden:', e);
+            } finally {
+                likeBtn.disabled = false;
             }
-
-            // Neuen Wert im Speicher sichern
-            localStorage.setItem(`global_likes_${currentVerseId}`, totalLikes);
-            likeCountDisplay.innerText = totalLikes;
         });
     }
 });

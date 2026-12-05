@@ -1,0 +1,22 @@
+/* NEON CELLE — Weihnachtsseite */
+body.xmas { min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at top, rgba(222,93,147,.22), #000 65%); }
+.xmas [hidden] { display: none !important; }
+.mitte { position: relative; z-index: 1; text-align: center; padding: 60px 16px; max-width: 760px;
+  display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.mitte h1 { font-size: clamp(2.2rem, 9vw, 5rem); }
+.zaehler { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 560px;
+  border: 2px solid var(--accent-neon); border-radius: 14px; padding: 16px 4px;
+  box-shadow: 0 0 28px rgba(215,236,45,.25); font-family: var(--font-alt);
+  font-size: clamp(.55rem, 2.4vw, .75rem); text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); }
+.zaehler span { display: block; font-size: clamp(1.7rem, 9vw, 3.4rem); font-weight: 900; line-height: 1.1;
+  color: var(--accent-neon); font-variant-numeric: tabular-nums; }
+.stern { font-size: 4rem; filter: drop-shadow(0 0 22px var(--accent-neon)); }
+blockquote { font-size: clamp(1.2rem, 4vw, 1.8rem); font-weight: 700; border: 2px solid var(--accent-neon); border-radius: 24px; padding: 28px 22px; }
+blockquote cite { display: block; margin-top: 14px; font-size: .95rem; font-style: normal; color: var(--accent-pink); }
+#vorschau-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 5; padding: 8px; text-align: center;
+  background: var(--accent-neon); color: #000; font-weight: 700; font-family: var(--font-alt); font-size: .85rem; }
+#schnee { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+#schnee i { position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: fallen linear infinite; }
+@keyframes fallen { to { transform: translate(30px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { #schnee { display: none; } }

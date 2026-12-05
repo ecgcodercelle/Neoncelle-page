@@ -29,8 +29,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // ─────────────────────────────
   function getEventDate(ev) {
     if (!ev?.date) return null;
-    const d = new Date(ev.date);
+    // Lokal parsen: new Date("2026-12-05") wäre UTC und damit in DE verschoben
+    const [y, m, t] = String(ev.date).slice(0, 10).split('-').map(Number);
+    const zeit = String(ev.time || '').match(/(\d{1,2})[:.](\d{2})/);
+    const d = new Date(y, m - 1, t, zeit ? Number(zeit[1]) : 0, zeit ? Number(zeit[2]) : 0);
     return isNaN(d.getTime()) ? null : d;
+  }
+
+  // Ein Event ist erst nach Ablauf seines letzten Tages vorbei
+  function istVorbei(ev) {
+    const ende = getEventDate({ date: ev.endDate || ev.date });
+    if (!ende) return false;
+    ende.setHours(23, 59, 59, 999);
+    return ende < new Date();
   }
 
   // ─────────────────────────────
@@ -56,11 +67,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // ─────────────────────────────
   async function loadData() {
     try {
-      console.log("[DEBUG] Hole frische Event-Daten von der Schnittstelle...");
-      const res = await fetch(API_BASE + '?action=events_list&t=' + Date.now());
-      const seed = res.ok ? await res.json() : [];
+      console.log("[DEBUG] Hole Event-Daten aus Supabase...");
+      const seed = await datenLaden('events');
       events = Array.isArray(seed) ? seed : [];
-      console.log("[DEBUG] Erfolgreich vom Server geladen:", events);
+      console.log("[DEBUG] Erfolgreich geladen:", events);
     } catch (e) {
       console.error("[DEBUG] Fehler beim Server-Abruf:", e);
       events = [];
@@ -125,7 +135,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentMonthIdx < 0) currentMonthIdx = 0;
 
     const group = monthGroups[currentMonthIdx];
-    const now = new Date(); 
 
     const nav = document.createElement('div');
     nav.className = 'plan-month-divider plan-month-nav';
@@ -149,16 +158,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const day = String(d.getDate()).padStart(2, '0');
       const isLeft = i % 2 === 0;
 
-      const isPast = d < now;
-      const hasLink = ev.link && ev.link.trim() !== "";
+      const isPast = istVorbei(ev);
+      const hasLink = sicherUrl(ev.link) !== "";
       
       const titleHtml = hasLink 
-        ? `<a href="${ev.link}" target="_blank" class="preview-title" style="color: var(--accent-pink) !important; text-decoration: underline;">🔗 ${esc(ev.title)}</a>`
+        ? `<a href="${esc(sicherUrl(ev.link))}" target="_blank" rel="noopener" class="preview-title" style="color: var(--accent-pink) !important; text-decoration: underline;">🔗 ${esc(ev.title)}</a>`
         : `<div class="preview-title">${esc(ev.title)}</div>`;
 
-      const registerBanner = hasLink 
-        ? `<div style="color: #ffffff; background: var(--accent-pink); font-size: 0.75rem; font-weight: 900; padding: 4px 10px; border-radius: 10px; width: fit-content; margin-bottom: 6px; letter-spacing: 1px; animation: pulseGlow 2s infinite;">ANMELDUNG OFFEN</div>`
-        : '';
+        const registerBanner = '';
 
       let dayDisplay = day;
       let monthDisplay = month;
@@ -181,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
       row.className = `plan-row-preview ${isLeft ? 'left' : 'right'}`;
 
       row.innerHTML = isLeft ? `
-        <div class="plan-card-preview ${isPast ? 'past-event' : ''} ${hasLink ? 'registration-active' : ''}" data-type="${ev.type || 'default'}">
+        <div class="plan-card-preview ${isPast ? 'past-event' : ''} ${hasLink ? 'registration-active' : ''}" data-type="${esc(ev.type) || 'default'}">
           <div class="plan-card-month-p">${monthDisplay}</div>
           <div class="plan-card-day-p">${dayDisplay}</div>
         </div>
@@ -189,16 +196,16 @@ document.addEventListener('DOMContentLoaded', () => {
           ${registerBanner}
           ${titleHtml}
           ${ev.desc ? `<div class="preview-desc">${esc(ev.desc)}</div>` : ''}
-          ${ev.time ? `<div class="plan-event-time">⏰ ${ev.time} Uhr</div>` : ''}
+          ${ev.time ? `<div class="plan-event-time">⏰ ${esc(ev.time)} Uhr</div>` : ''}
         </div>
       ` : `
         <div class="plan-text-preview">
           ${registerBanner}
           ${titleHtml}
           ${ev.desc ? `<div class="preview-desc">${esc(ev.desc)}</div>` : ''}
-          ${ev.time ? `<div class="plan-event-time">⏰ ${ev.time} Uhr</div>` : ''}
+          ${ev.time ? `<div class="plan-event-time">⏰ ${esc(ev.time)} Uhr</div>` : ''}
         </div>
-        <div class="plan-card-preview ${isPast ? 'past-event' : ''} ${hasLink ? 'registration-active' : ''}" data-type="${ev.type || 'default'}">
+        <div class="plan-card-preview ${isPast ? 'past-event' : ''} ${hasLink ? 'registration-active' : ''}" data-type="${esc(ev.type) || 'default'}">
           <div class="plan-card-month-p">${monthDisplay}</div>
           <div class="plan-card-day-p">${dayDisplay}</div>
         </div>
@@ -211,8 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextEv = group.events[i + 1];
         const nextD = getEventDate(nextEv);
         
-        const currentIsPast = d < now;
-        const nextIsPast = nextD && nextD < now;
+        const currentIsPast = isPast;
+        const nextIsPast = nextD && istVorbei(nextEv);
 
         let strokeColor = "var(--accent-pink, #DE5D93)";
         

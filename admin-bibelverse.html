@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Bibelverse</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="texte"></script>
+
+  <main class="admin-main-grid">
+    <section class="left-form-card">
+      <div class="form-group">
+        <div class="label-pink">Vers:</div>
+        <textarea id="input-vers" class="custom-textarea" rows="5" placeholder="Denn Gott hat die Welt so sehr geliebt …"></textarea>
+      </div>
+      <div class="form-group">
+        <div class="label-pink">Bibelstelle:</div>
+        <input type="text" id="input-stelle" class="custom-input-box" placeholder="z. B. Johannes 3,16">
+      </div>
+      <div class="form-group">
+        <div class="label-pink">Tag im Zyklus (1–1095):</div>
+        <input type="number" id="input-tag" class="custom-input-box" min="1" max="1095">
+        <small style="color:#aaa">Tag 1–365 = Jahr 1, 366–730 = Jahr 2, 731–1095 = Jahr 3 (Jahr mod 3). Ist für den heutigen Tag nichts eingetragen, wird ein Vers reihum gewählt.</small>
+      </div>
+      <input type="hidden" id="edit-id" value="">
+      <button class="btn-submit-action" onclick="handleFormSubmit()" id="btn-submit-text">Vers hinzufügen</button>
+      <button class="btn-edit" style="margin-top:8px" onclick="clearForm()">Abbrechen</button>
+    </section>
+
+    <section class="right-table-card">
+      <h2 class="table-headline">Bibelverse</h2>
+      <table class="admin-table">
+        <thead><tr><th>Tag</th><th>Vers</th><th>Stelle</th><th>Aktionen</th></tr></thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    let liste = [];
+    document.addEventListener('admin-angemeldet', laden);
+
+    async function laden() {
+      const { data, error } = await sb.from('bibelverse').select('*').eq('site', SITE).order('tag');
+      if (error) { alert('Laden fehlgeschlagen: ' + error.message + '\n(Wurde supabase/bibelverse.sql ausgeführt?)'); return; }
+      liste = data || [];
+      render();
+      if (!document.getElementById('edit-id').value) document.getElementById('input-tag').value = naechsterTag();
+    }
+    function naechsterTag() { return liste.reduce((m, v) => Math.max(m, v.tag), 0) + 1; }
+
+    function render() {
+      const tb = document.getElementById('table-body');
+      if (!liste.length) { tb.innerHTML = '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:20px">Noch keine Verse.</td></tr>'; return; }
+      tb.innerHTML = liste.map(v => `
+        <tr>
+          <td style="font-weight:bold;color:#D7EC2D">${v.tag}</td>
+          <td style="color:#cacaca;max-width:340px">${esc(v.vers)}</td>
+          <td style="color:#DE5D93">${esc(v.stelle)}</td>
+          <td><div class="action-btn-group">
+            <button class="btn-edit" onclick="bearbeiten(${v.id})">Bearbeiten</button>
+            <button class="btn-delete" onclick="loeschen(${v.id})">Löschen</button>
+          </div></td>
+        </tr>`).join('');
+    }
+
+    async function handleFormSubmit() {
+      const vers = document.getElementById('input-vers').value.trim();
+      const stelle = document.getElementById('input-stelle').value.trim();
+      const tag = parseInt(document.getElementById('input-tag').value, 10);
+      const id = document.getElementById('edit-id').value;
+      if (!vers || !stelle || !(tag >= 1 && tag <= 1095)) { alert('Bitte Vers, Stelle und einen Tag von 1 bis 1095 eintragen.'); return; }
+      const r = id
+        ? await sb.from('bibelverse').update({ vers, stelle, tag }).eq('id', id)
+        : await sb.from('bibelverse').insert({ site: SITE, vers, stelle, tag });
+      if (r.error) { alert(/duplicate|unique/i.test(r.error.message) ? 'Dieser Tag ist schon vergeben.' : 'Speichern fehlgeschlagen: ' + r.error.message); return; }
+      clearForm(); laden();
+    }
+
+    function bearbeiten(id) {
+      const v = liste.find(x => x.id === id); if (!v) return;
+      document.getElementById('input-vers').value = v.vers;
+      document.getElementById('input-stelle').value = v.stelle;
+      document.getElementById('input-tag').value = v.tag;
+      document.getElementById('edit-id').value = id;
+      document.getElementById('btn-submit-text').innerText = 'Änderung speichern';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function loeschen(id) {
+      if (!confirm('Diesen Vers löschen?')) return;
+      const r = await sb.from('bibelverse').delete().eq('id', id);
+      if (r.error) { alert('Löschen fehlgeschlagen: ' + r.error.message); return; }
+      laden();
+    }
+
+    function clearForm() {
+      ['input-vers', 'input-stelle'].forEach(i => document.getElementById(i).value = '');
+      document.getElementById('edit-id').value = '';
+      document.getElementById('btn-submit-text').innerText = 'Vers hinzufügen';
+      document.getElementById('input-tag').value = naechsterTag();
+    }
+  </script>
+</body>
+</html>
