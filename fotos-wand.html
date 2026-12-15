@@ -18,50 +18,59 @@
   <script src="fotos-common.js"></script>
   <script>
     // Adresse für OBS:  fotos-wand.html?k=DEIN-KEY
-    // Optionen: &sec=10 (Sekunden pro Foto) &fit=cover (Bild füllt alles) &sound=1 (Videoton)
-    //           &qr=1 (QR-Code einblenden) &maxvideo=60 (Videos max. Sekunden) &bg=black (schwarzer Hintergrund)
+    // Optionen: &sec=10 (Sekunden pro Foto, nur im Schleifen-Modus) &fit=cover (Bild füllt alles) &sound=1 (Videoton)
+    //           &qr=1 (QR-Code einblenden) &maxvideo=60 (Videos max. Sekunden, nur Schleife) &bg=black (schwarzer Hintergrund)
+    // Standard: Die Wand zeigt NUR, was du im Admin mit "Jetzt zeigen" auswählst (Modus "Manuell").
     const P = new URLSearchParams(location.search);
     const KEY = P.get("k") || "", SEC = Math.max(3, +P.get("sec") || 10), MAXV = Math.max(5, +P.get("maxvideo") || 60);
     if (P.get("fit") === "cover") document.body.classList.add("cover");
     if (P.get("bg")) document.body.style.background = P.get("bg");
     const stage = document.getElementById("stage"), qrBox = document.getElementById("qr");
-    let items = [], seen = new Set(), featuredDone = new Set(), cur = null, timer = null, lastToken = "", started = false, cursor = -1;
+    const sound = P.has("sound") && P.get("sound") !== "0";
+    let mode = "manual", items = [], seen = new Set(), cur = null, shownId = null, timer = null, lastToken = "", started = false, cursor = -1, pollTimer = null;
 
     async function poll() {
-      let d; try { d = await rpc("mw_wall", { p_key: KEY }); } catch { return; }
-      if (!d.valid) { items = []; stage.replaceChildren(); qrBox.hidden = true; return; }
-      MW.bucket = d.bucket; items = d.items;
-      if (!started) { items.forEach(i => seen.add(i.id)); started = true; } // alte Beiträge beim Start nicht als "neu" behandeln
-      if (P.has("qr") && d.open && d.token !== lastToken) {
-        lastToken = d.token; qrBox.replaceChildren(qrSvg(new URL("fotos-upload.html?t=" + d.token, baseUrl()).href), h("span", {}, "Mach mit!"));
+      let d; try { d = await rpc("mw_wall", { p_key: KEY }); } catch { return schedule(); }
+      if (!d.valid) { stopLoop(); fade(); qrBox.hidden = true; return schedule(); }
+      MW.bucket = d.bucket;
+      if (P.has("qr") && d.open) {
+        if (d.token !== lastToken) { lastToken = d.token; qrBox.replaceChildren(qrSvg(new URL("fotos-upload.html?t=" + d.token, baseUrl()).href), h("span", {}, "Mach mit!")); }
         qrBox.hidden = false;
-      } else if (!P.has("qr") || !d.open) qrBox.hidden = true;
-      if (!cur && items.length) next();
-    }
+      } else qrBox.hidden = true;
 
-    function pick() {
-      const feat = items.filter(i => i.featured_at && !featuredDone.has(i.id + "|" + i.featured_at)).sort((a, b) => a.featured_at < b.featured_at ? -1 : 1)[0];
-      if (feat) { featuredDone.add(feat.id + "|" + feat.featured_at); return feat; }
-      const fresh = items.find(i => !seen.has(i.id));
-      if (fresh) return fresh;
-      if (!items.length) return null;
-      const at = items.findIndex(i => i.id === (cur && cur.id));
-      cursor = at >= 0 ? at : cursor;
-      return items[(cursor + 1) % items.length];
+      if (d.mode === "manual") {
+        if (mode !== "manual") { stopLoop(); fade(); shownId = null; }
+        mode = "manual";
+        const id = d.current ? d.current.id : null;
+        if (id !== shownId) { shownId = id; if (d.current) show(d.current, false); else fade(); }
+      } else {
+        if (mode !== "loop") { fade(); shownId = null; started = false; seen = new Set(); cur = null; cursor = -1; }
+        mode = "loop"; items = d.items;
+        if (!started) { items.forEach(i => seen.add(i.id)); started = true; }  // Altes beim Start nicht als "neu" behandeln
+        if (!cur && items.length) next();
+      }
+      schedule();
     }
+    const schedule = () => { clearTimeout(pollTimer); pollTimer = setTimeout(poll, mode === "manual" ? 2000 : 5000); };
 
+    // ---- Schleifen-Modus (optional)
+    function stopLoop() { clearTimeout(timer); cur = null; }
     function next() {
       clearTimeout(timer);
-      const it = pick();
-      if (!it) { cur = null; stage.replaceChildren(); return; }
+      const fresh = items.find(i => !seen.has(i.id));
+      let it = fresh;
+      if (!it && items.length) { const at = items.findIndex(i => i.id === (cur && cur.id)); cursor = at >= 0 ? at : cursor; it = items[(cursor + 1) % items.length]; }
+      if (!it) { cur = null; fade(); return; }
       seen.add(it.id); cursor = items.findIndex(i => i.id === it.id);
-      show(it);
+      show(it, true);
     }
 
-    function show(it) {
+    // ---- Anzeige
+    function fade() { [...stage.children].forEach(o => { o.classList.remove("on"); setTimeout(() => o.remove(), 900); }); }
+    function show(it, auto) {
       const url = fileUrl(it.path);
       const el = it.kind === "video"
-        ? h("video", { src: url, autoplay: true, playsinline: true, preload: "auto", muted: !P.has("sound") || P.get("sound") === "0" })
+        ? h("video", { src: url, autoplay: true, playsinline: true, preload: "auto", loop: !auto, muted: !sound })
         : h("img", { src: url, alt: "" });
       const slide = h("div", { class: "slide" }, el,
         h("div", { class: "who" }, h("span", { class: "von" }, "von"), h("b", {}, it.name), it.caption ? h("span", { class: "cap" }, it.caption) : null));
@@ -71,18 +80,17 @@
         const old = [...stage.children]; stage.append(slide);
         requestAnimationFrame(() => slide.classList.add("on"));
         old.forEach(o => { o.classList.remove("on"); setTimeout(() => o.remove(), 900); });
+        if (!auto) { if (it.kind === "video") el.play().catch(() => {}); return; }
         if (it.kind === "video") { timer = setTimeout(next, MAXV * 1000); el.addEventListener("ended", next, { once: true }); el.play().catch(() => {}); }
         else timer = setTimeout(next, SEC * 1000);
       };
-      const fail = () => { if (shown) return; shown = true; seen.add(it.id); cur = it; timer = setTimeout(next, items.length > 1 ? 300 : 5000); }; // kaputte Datei überspringen
-      if (it.kind === "video") { el.addEventListener("loadeddata", reveal, { once: true }); el.addEventListener("error", fail, { once: true }); }
-      else { el.addEventListener("load", reveal, { once: true }); el.addEventListener("error", fail, { once: true }); }
+      const fail = () => { if (shown) return; shown = true; cur = it; if (auto) timer = setTimeout(next, items.length > 1 ? 300 : 5000); };  // kaputte Datei überspringen
+      const ev = it.kind === "video" ? "loadeddata" : "load";
+      el.addEventListener(ev, reveal, { once: true }); el.addEventListener("error", fail, { once: true });
       setTimeout(() => !shown && fail(), 20000);
     }
 
-    poll(); setInterval(poll, 5000);
-    // "Jetzt zeigen" aus dem Admin soll schnell greifen: Änderungen prüfen wir alle 5 s und springen dann sofort
-    setInterval(() => { if (cur && items.some(i => i.featured_at && !featuredDone.has(i.id + "|" + i.featured_at))) next(); }, 1000);
+    poll();
   </script>
 </body>
 </html>

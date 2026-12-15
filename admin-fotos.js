@@ -32,15 +32,42 @@ function thumb(m) {
 }
 function card(m) {
   const t = new Date(m.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-  return h("div", { class: "mw-card " + m.status },
+  const live = state.settings.current_id === m.id;
+  return h("div", { class: "mw-card " + m.status + (live ? " live" : "") },
+    live ? h("div", { class: "mw-live" }, "● LÄUFT AUF DER WAND") : null,
     h("div", { class: "media" }, thumb(m)),
     h("div", { class: "meta" }, h("b", {}, m.name), h("span", {}, " · " + t), m.caption ? h("div", { class: "cap" }, m.caption) : null),
     h("div", { class: "mw-actions" },
       m.status !== "approved" ? h("button", { class: "btn-edit", onclick: act("mw_admin_status", { p_id: m.id, p_status: "approved" }) }, "Freigeben") : null,
-      m.status === "approved" ? h("button", { class: "btn-edit", onclick: act("mw_admin_feature", { p_id: m.id }) }, "Jetzt zeigen") : null,
+      !live && m.status !== "rejected" ? h("button", { class: "btn-edit show", onclick: act("mw_admin_show", { p_id: m.id }) }, m.status === "pending" ? "Freigeben & zeigen" : "Jetzt zeigen") : null,
       m.status !== "rejected" ? h("button", { class: "btn-delete", onclick: act("mw_admin_status", { p_id: m.id, p_status: "rejected" }) }, m.status === "approved" ? "Ausblenden" : "Ablehnen") : null));
 }
 const grid = (list, empty) => list.length ? h("div", { class: "mw-grid" }, list.map(card)) : h("p", { class: "mw-msg" }, empty);
+
+// ---------- Balken: wie voll ist der Speicher? ----------
+const fmt = b => b >= 1073741824 ? (b / 1073741824).toFixed(2).replace(".", ",") + " GB" : (b / 1048576).toFixed(b >= 10485760 ? 0 : 1).replace(".", ",") + " MB";
+function usageBar() {
+  const u = state.usage || { total: 0, fotos: 0, files: 0, limit_mb: 1024 }, limit = u.limit_mb * 1048576;
+  const pct = Math.min(100, Math.round((u.total / limit) * 1000) / 10), cls = pct >= 90 ? "voll" : pct >= 70 ? "bald" : "ok";
+  return h("div", { class: "mw-usage" },
+    h("div", { class: "row" }, h("b", {}, "Speicher"), h("span", {}, `${fmt(u.total)} von ${fmt(limit)} belegt (${String(pct).replace(".", ",")} %)`)),
+    h("div", { class: "mw-meter " + cls, role: "progressbar", "aria-valuenow": Math.round(pct), "aria-valuemin": "0", "aria-valuemax": "100" }, h("div", { style: `width:${pct}%` })),
+    h("small", {}, `Davon Fotos & Videos: ${fmt(u.fotos)} (${u.files} Dateien)` + (pct >= 90 ? " · Bald voll! Sichern und aufräumen." : "")));
+}
+
+// ---------- Was läuft gerade auf der Wand? ----------
+function livePanel() {
+  const cur = state.media.find(m => m.id === state.settings.current_id), manual = state.settings.mode !== "loop";
+  const modeBtn = (val, label) => h("button", { class: state.settings.mode === val ? "on" : "", onclick: act("mw_admin_mode", { p_mode: val }) }, label);
+  return h("div", { class: "mw-box mw-livepanel" },
+    h("div", { class: "mw-liveinfo" },
+      h("div", { class: "mw-livethumb" }, cur ? (cur.kind === "video" ? h("video", { src: fileUrl(cur.path), muted: true, preload: "metadata" }) : h("img", { src: fileUrl(cur.path), alt: "" })) : h("span", {}, "leer")),
+      h("div", {}, h("h2", {}, "Jetzt auf der Wand"),
+        manual ? (cur ? h("p", {}, h("b", {}, cur.name), cur.caption ? " · " + cur.caption : "") : h("p", { class: "hint" }, "Nichts. Wähle unten mit „Jetzt zeigen“ aus."))
+               : h("p", { class: "hint" }, "Schleifen-Modus: alle freigegebenen Beiträge laufen nacheinander."),
+        manual && cur ? h("button", { class: "btn-delete", onclick: act("mw_admin_clear") }, "Wand leeren") : null)),
+    h("div", { class: "mw-modes" }, h("span", { class: "hint" }, "Modus:"), modeBtn("manual", "Manuell (nur was ich wähle)"), modeBtn("loop", "Schleife (alles der Reihe nach)")));
+}
 
 function sw(label, hint, on, fn) {
   return h("label", { class: "mw-switch" }, h("input", { type: "checkbox", checked: on || null, onchange: async e => { await fn(e.target.checked); refresh(); } }),
@@ -113,7 +140,7 @@ function settingsTab() {
       sw("Uploads erlauben", "Aus = Seite zeigt „geschlossen“", s.open, v => call("mw_admin_settings", { p_open: v, p_auto_approve: null })),
       sw("Alles sofort zeigen (ohne Prüfung)", "Nicht empfohlen – dann erscheint alles direkt auf der Wand", s.auto_approve, v => call("mw_admin_settings", { p_open: null, p_auto_approve: v }))),
     h("section", { class: "mw-box" }, h("h2", {}, "Anzeige für OBS"), h("p", { class: "mw-url" }, wallUrl), h("div", { class: "mw-row" }, copyBtn(wallUrl)),
-      h("p", { class: "hint" }, "In OBS als Browser-Quelle einfügen (z. B. 1920 × 1080). Optionen hinten anhängen:"), h("p", { class: "hint code" }, "&sec=10  &fit=cover  &sound=1  &qr=1  &maxvideo=60  &bg=black")),
+      h("p", { class: "hint" }, "In OBS als Browser-Quelle einfügen (z. B. 1920 × 1080). Optionen hinten anhängen:"), h("p", { class: "hint code" }, "&fit=cover  &sound=1  &qr=1  &bg=black   (nur Schleife: &sec=10  &maxvideo=60)")),
     backupBox(),
     h("section", { class: "mw-box" }, h("h2", {}, "Sicherheit"),
       h("div", { class: "mw-row wrap" },
@@ -125,10 +152,11 @@ function settingsTab() {
 function render() {
   if (!state) return;
   const m = state.media, pend = m.filter(x => x.status === "pending"), appr = m.filter(x => x.status === "approved"), rej = m.filter(x => x.status === "rejected");
-  const tabs = [["pending", `Prüfen${pend.length ? " (" + pend.length + ")" : ""}`], ["approved", "Auf der Wand"], ["rejected", "Abgelehnt"], ["settings", "QR & Einstellungen"]];
+  const tabs = [["pending", `Prüfen${pend.length ? " (" + pend.length + ")" : ""}`], ["approved", "Freigegeben"], ["rejected", "Abgelehnt"], ["settings", "QR & Einstellungen"]];
   const body = tab === "pending" ? [grid(pend, "Nichts zu prüfen. Neue Uploads erscheinen hier automatisch.")]
     : tab === "approved" ? [grid(appr, "Noch nichts freigegeben.")] : tab === "rejected" ? [grid(rej, "Nichts abgelehnt.")] : settingsTab();
   app.replaceChildren(
+    usageBar(), livePanel(),
     h("nav", { class: "mw-tabs" }, tabs.map(([k, l]) => h("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); } }, l))),
     ...body);
 }
