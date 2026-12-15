@@ -32,7 +32,7 @@
     <h1 class="admin-title">Konten & Rechte 👤</h1>
     <p class="hint">
       Jedes Konto bekommt nur die Rechte, die es braucht. Änderungen gelten sofort und werden
-      <b>serverseitig von Supabase erzwungen</b> (Events, Team, FAQ, Galerie, Texte, Umfrage, Konten).
+      <b>serverseitig von Supabase erzwungen</b> (Events, Team, FAQ, Galerie, Texte, Umfrage, Fotos, Konten).
     </p>
     <div id="status" class="hint"></div>
 
@@ -60,7 +60,7 @@
   <script>
     const RECHTE = {
       events: '📅 Events', team: '⚡ Team', faq: '❓ FAQ', galerie: '🖼️ Galerie',
-      texte: '📝 Texte', umfrage: '🗳️ Umfrage', admins: '👤 Konten verwalten'
+      texte: '📝 Texte', umfrage: '🗳️ Umfrage', fotos: '📸 Fotos', admins: '👤 Konten verwalten'
     };
     let konten = [];
     const statusEl = document.getElementById('status');

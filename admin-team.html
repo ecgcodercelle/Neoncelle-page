@@ -75,6 +75,12 @@
         </div>
       </div>
 
+      <label id="sichtbar-zeile" style="display:flex;align-items:center;gap:10px;margin:6px 0 12px;cursor:pointer;">
+        <input type="checkbox" id="input-sichtbar" checked style="width:20px;height:20px;accent-color:#D7EC2D;">
+        <span>Auf der Webseite sichtbar</span>
+      </label>
+      <p id="sichtbar-hinweis" style="display:none;color:#ff0055;font-size:.85rem;margin:0 0 10px;">⚠ Sichtbarkeit noch nicht eingerichtet: bitte supabase/team-sichtbar.sql im SQL Editor ausführen.</p>
+
       <input type="hidden" id="edit-id" value="">
       <button class="btn-submit-action" onclick="handleFormSubmit()" id="btn-submit-text">Hinzufügen</button>
     </section>
@@ -112,9 +118,27 @@
         });
     });
 
-    function loadDataFromServer() {
-        datenLaden('team').then(data => { teamList = data; renderTable(); })
-            .catch(err => alert('Laden fehlgeschlagen: ' + err.message));
+    let sichtbarVorhanden = true; // false, solange die Spalte "sichtbar" in Supabase fehlt
+
+    async function loadDataFromServer() {
+        try {
+            const data = await datenLaden('team');
+            // Sichtbarkeit separat lesen (unabhängig davon, was datenLaden zurückgibt)
+            const s = await sb.from('team').select('id, sichtbar').eq('site', SITE);
+            sichtbarVorhanden = !s.error;
+            const map = new Map(((s.data) || []).map(r => [r.id, r.sichtbar]));
+            teamList = data.map(m => Object.assign(m, { sichtbar: sichtbarVorhanden ? map.get(m.id) !== false : true }));
+            document.getElementById('sichtbar-hinweis').style.display = sichtbarVorhanden ? 'none' : 'block';
+            renderTable();
+        } catch (err) { alert('Laden fehlgeschlagen: ' + err.message); }
+    }
+
+    async function toggleSichtbar(id) {
+        const m = teamList.find(t => t.id === id); if (!m) return;
+        if (!sichtbarVorhanden) { alert('Bitte zuerst supabase/team-sichtbar.sql im Supabase SQL Editor ausführen.'); return; }
+        const r = await sb.from('team').update({ sichtbar: !m.sichtbar }).eq('id', id);
+        if (r.error) { alert('Speichern fehlgeschlagen: ' + r.error.message); return; }
+        loadDataFromServer();
     }
 
     function zeigeBildVorschau() {
@@ -130,6 +154,7 @@
         if(teamList.length === 0) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#aaa; padding:20px;">Keine Einträge.</td></tr>`; return; }
         teamList.forEach((member, index) => {
             const tr = document.createElement('tr');
+            if (!member.sichtbar) tr.style.opacity = '.5';
             const imgHtml = member.image ? `<img src="${esc(bildUrl(member.image))}" class="table-img" />` : `Keins`;
             const optionen = teamList.map((_, i) => `<option value="${i}" ${i === index ? 'selected' : ''}>${i + 1}</option>`).join('');
             tr.innerHTML = `
@@ -139,10 +164,10 @@
                     <button class="btn-edit" title="Weiter nach hinten" onclick="verschiebe(${index}, ${index + 1})" ${index === teamList.length - 1 ? 'disabled style="opacity:.3"' : ''}>▶</button>
                 </div></td>
                 <td>${imgHtml}</td>
-                <td style="font-weight:bold;">${esc(member.name) || '-'}</td>
+                <td style="font-weight:bold;">${esc(member.name) || '-'}${member.sichtbar ? '' : ' <span style="background:#DE5D93;color:#fff;border-radius:999px;padding:2px 8px;font-size:.7rem;white-space:nowrap;">unsichtbar</span>'}</td>
                 <td>${esc(member.dabeiSeit) || '-'}</td>
                 <td><div>${esc(member.ueberMich) || '-'}</div><div style="font-size:11px; color:#DE5D93;">Fact: ${esc(member.funFact) || '-'}</div></td>
-                <td><div class="action-btn-group"><button class="btn-edit" onclick="editMember(${member.id})">Bearbeiten</button><button class="btn-delete" onclick="deleteMember(${member.id})">Löschen</button></div></td>
+                <td><div class="action-btn-group"><button class="btn-edit" title="${member.sichtbar ? 'Auf der Webseite verstecken' : 'Auf der Webseite wieder anzeigen'}" onclick="toggleSichtbar(${member.id})">${member.sichtbar ? '👁 Verstecken' : '🚫 Einblenden'}</button><button class="btn-edit" onclick="editMember(${member.id})">Bearbeiten</button><button class="btn-delete" onclick="deleteMember(${member.id})">Löschen</button></div></td>
             `;
             tbody.appendChild(tr);
         });
@@ -181,6 +206,7 @@
             email: document.getElementById('input-email').value.trim(),
             bild: document.getElementById('input-bild-link').value.trim() || null
         };
+        if (sichtbarVorhanden) zeile.sichtbar = document.getElementById('input-sichtbar').checked;
         const r = editId
             ? await sb.from('team').update(zeile).eq('id', editId)
             : await sb.from('team').insert(Object.assign({ site: SITE, reihenfolge: 9999 }, zeile));
@@ -201,6 +227,7 @@
         document.getElementById('edit-id').value = id;
         document.getElementById('input-bild-link').value = m.image || "";
         document.getElementById('input-bild-datei').value = "";
+        document.getElementById('input-sichtbar').checked = m.sichtbar !== false;
         document.getElementById('btn-submit-text').innerText = "Speichern";
         zeigeBildVorschau();
     }
@@ -214,6 +241,7 @@
 
     function clearForm() {
         ['input-name','input-seit','input-ueber','input-fun','input-insta','input-email','input-bild-link','input-bild-datei'].forEach(i => document.getElementById(i).value = "");
+        document.getElementById('input-sichtbar').checked = true;
         document.getElementById('edit-id').value = ""; document.getElementById('btn-submit-text').innerText = "Hinzufügen";
         document.getElementById('preview-img-element').style.display = 'none'; document.getElementById('upload-text').style.display = 'block';
     }

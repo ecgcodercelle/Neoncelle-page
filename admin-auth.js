@@ -3,7 +3,7 @@
 // Einbinden NACH config.js und header-loader.js:
 //   <script src="admin-auth.js" data-recht="events"></script>
 // data-recht = welches Recht die Seite braucht (events, team, faq, galerie,
-// texte, umfrage, admins). Ohne Anmeldung/Recht bleibt eine Maske über der Seite.
+// texte, umfrage, fotos, admins). Ohne Anmeldung/Recht bleibt eine Maske über der Seite.
 //
 // WICHTIG: Die Rechte werden von Supabase (Row Level Security) auf dem Server
 // erzwungen — diese Maske ist nur Komfort (jede Person sieht nur "ihre" Bereiche).
@@ -15,7 +15,7 @@
   var NAV_RECHTE = {
     'admin.html': 'events', 'admin-team.html': 'team', 'admin-faq.html': 'faq',
     'adminumfrag.html': 'umfrage', 'admin-texte.html': 'texte', 'admin-bibelverse.html': 'texte',
-    'editor.html': 'galerie', 'admin-konten.html': 'admins'
+    'editor.html': 'galerie', 'admin-konten.html': 'admins', 'admin-fotos.html': 'fotos'
   };
 
   var info = null; // { benutzer, rechte, id }
