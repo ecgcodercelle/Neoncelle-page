@@ -89,7 +89,7 @@ function mainView(auto) {
 
   app.replaceChildren(
     h("h1", {}, "Zeig uns deine Bilder & Videos"),
-    h("p", { class: "hint" }, "Dein Beitrag wird kurz vom Team geprüft und dann auf der Wand gezeigt. Dein Name steht dabei."),
+    h("p", { class: "hint" }, " Dein Name steht beim hochgeladennen bild so wie das ergeines/die beschreibung."),
     name, caption,
     h("label", { class: "mw-drop", for: "pick" }, h("span", { class: "big" }, "＋"), "Fotos oder Videos auswählen", h("small", {}, `bis zu ${MAX_FILES} Dateien · Videos max. 50 MB`)), pick,
     list, go, status);
