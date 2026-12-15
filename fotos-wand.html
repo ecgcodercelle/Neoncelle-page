@@ -11,6 +11,7 @@
 <body class="wall">
   <div id="stage"></div>
   <div id="qr" class="wall-qr" hidden></div>
+  <div id="dbg" style="position:fixed;left:8px;top:8px;z-index:9;background:rgba(0,0,0,.85);color:#fff;font:14px monospace;padding:8px 12px;border-radius:8px;max-width:90vw" hidden></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
   <script src="config.js"></script>
   <script src="fotos-qr.js"></script>
@@ -19,7 +20,7 @@
   <script>
     // Adresse für OBS:  fotos-wand.html?k=DEIN-KEY
     // Optionen: &sec=10 (Sekunden pro Foto, nur im Schleifen-Modus) &fit=cover (Bild füllt alles) &sound=1 (Videoton)
-    //           &qr=1 (QR-Code einblenden) &maxvideo=60 (Videos max. Sekunden, nur Schleife) &bg=black (schwarzer Hintergrund)
+    //           &debug=1 (zeigt oben links den Status, hilft bei "es zeigt nichts") &qr=1 (QR-Code einblenden) &maxvideo=60 (Videos max. Sekunden, nur Schleife) &bg=black (schwarzer Hintergrund)
     // Standard: Die Wand zeigt NUR, was du im Admin mit "Jetzt zeigen" auswählst (Modus "Manuell").
     const P = new URLSearchParams(location.search);
     const KEY = P.get("k") || "", SEC = Math.max(3, +P.get("sec") || 10), MAXV = Math.max(5, +P.get("maxvideo") || 60);
@@ -30,14 +31,18 @@
     let mode = "manual", items = [], seen = new Set(), cur = null, shownId = null, timer = null, lastToken = "", started = false, cursor = -1, pollTimer = null;
 
     async function poll() {
-      let d; try { d = await rpc("mw_wall", { p_key: KEY }); } catch { return schedule(); }
-      if (!d.valid) { stopLoop(); fade(); qrBox.hidden = true; return schedule(); }
+      const dbg = t => { if (P.has("debug")) { const b = document.getElementById("dbg"); b.hidden = false; b.textContent = t; } };
+      let d; try { d = await rpc("mw_wall", { p_key: KEY }); } catch (e) { dbg("FEHLER bei der Abfrage: " + e.message + " (wurde fotos.sql komplett ausgeführt?)"); return schedule(); }
+      if (!d.valid) { dbg("Link ungültig: der Anzeige-Link (k=…) stimmt nicht mehr. Im Admin den aktuellen Link kopieren."); stopLoop(); fade(); qrBox.hidden = true; return schedule(); }
       MW.bucket = d.bucket;
       if (P.has("qr") && d.open) {
         if (d.token !== lastToken) { lastToken = d.token; qrBox.replaceChildren(qrSvg(new URL("fotos-upload.html?t=" + d.token, baseUrl()).href), h("span", {}, "Mach mit!")); }
         qrBox.hidden = false;
       } else qrBox.hidden = true;
 
+      dbg(d.mode === "manual"
+        ? "Modus MANUELL · " + (d.current ? "zeigt: " + d.current.name : "nichts ausgewählt → im Admin bei einem freigegebenen Beitrag „Jetzt zeigen“ klicken")
+        : "Modus SCHLEIFE · " + d.items.length + " freigegebene Beiträge" + (d.items.length ? "" : " (noch nichts freigegeben)"));
       if (d.mode === "manual") {
         if (mode !== "manual") { stopLoop(); fade(); shownId = null; }
         mode = "manual";
