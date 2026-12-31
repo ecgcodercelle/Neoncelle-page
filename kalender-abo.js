@@ -1,11 +1,11 @@
 // =============================================
 // NEON CELLE — Kalender abonnieren
 // Öffnet bei jedem Knopf mit data-kalender-abo die Auswahl des Kalenders.
-// Die Termine liefert die Supabase-Funktion "kalender" (siehe supabase/KALENDER-ANLEITUNG.md).
+// Die Termine liefert die Supabase-Funktion "hyper-worker" (siehe supabase/KALENDER-ANLEITUNG.md).
 // Solange sie nicht eingerichtet ist, bleiben die Knöpfe versteckt.
 // =============================================
 (function () {
-  const https = SUPABASE_URL + '/functions/v1/kalender/neon.ics';
+  const https = SUPABASE_URL + '/functions/v1/hyper-worker/neon.ics';
   const webcal = https.replace(/^https?:/, 'webcal:');
   const google = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(webcal);
 

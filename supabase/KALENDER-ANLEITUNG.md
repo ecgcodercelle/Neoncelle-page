@@ -11,6 +11,11 @@
 
 Zum Prüfen diese Adresse im Browser öffnen, es sollte eine Kalender-Datei kommen:
 
-https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/kalender/neon.ics
+https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/hyper-worker/neon.ics
 
 Der Knopf „Kalender abonnieren“ erscheint auf der Website von selbst, sobald die Funktion läuft.
+
+## Stand bei Neon Celle
+
+Die Funktion heißt in Supabase `hyper-worker` (automatisch vergebener Name).
+Wird sie mit anderem Namen neu angelegt, muss die Adresse oben in `kalender-abo.js` angepasst werden.
