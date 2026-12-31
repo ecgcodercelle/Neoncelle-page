@@ -7,7 +7,8 @@ window.addEventListener('DOMContentLoaded', () => {
 function loadTeamData() {
     datenLaden('team')
         .then(teamList => {
-            renderTeamCards(teamList);
+            // Eingeloggte Admins bekommen auch ausgeblendete Personen, auf der Website sollen sie nie stehen
+            renderTeamCards(teamList.filter(m => m.sichtbar !== false));
         })
         .catch(err => {
             console.error("Fehler beim Laden des Teams:", err);

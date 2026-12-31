@@ -1,5 +1,5 @@
 // Hält die App-Oberfläche offline bereit. Daten kommen immer frisch von Supabase.
-const CACHE = 'neon-admin-1';
+const CACHE = 'neon-admin-2';
 const DATEIEN = ['./', 'app.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', '../config.js',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js'
 ].map(d => new URL(d, location.href).href);

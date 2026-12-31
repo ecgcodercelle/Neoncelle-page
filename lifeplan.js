@@ -76,6 +76,9 @@ document.addEventListener('DOMContentLoaded', () => {
       events = [];
     }
 
+    // Laufende Freizeit mit Streams (streams.js), danach fällt sie von selbst weg
+    if (window.FREIZEIT && !istVorbei(window.FREIZEIT)) events.push(window.FREIZEIT);
+
     events.sort((a, b) => getEventDate(a) - getEventDate(b));
 
     const newJSON = JSON.stringify(events);
@@ -89,8 +92,13 @@ document.addEventListener('DOMContentLoaded', () => {
     let passenderMonatIdx = -1;
 
     if (monthGroups.length > 0) {
-        // 1) Gruppe suchen, die exakt zu Monat/Jahr von HEUTE passt
+        // 0) Läuft gerade ein mehrtägiges Event, dessen Monat zeigen (auch über den Monatswechsel)
         passenderMonatIdx = monthGroups.findIndex(
+          g => g.events.some(ev => ev.endDate && getEventDate(ev) <= now && !istVorbei(ev))
+        );
+
+        // 1) Gruppe suchen, die exakt zu Monat/Jahr von HEUTE passt
+        if (passenderMonatIdx === -1) passenderMonatIdx = monthGroups.findIndex(
           g => g.year === now.getFullYear() && g.month === now.getMonth() && g.events.some(ev => !istVorbei(ev))
         );
 
@@ -126,8 +134,8 @@ document.addEventListener('DOMContentLoaded', () => {
       targetElement.innerHTML = `
         <div class="lp-empty">
           <div class="lp-empty-icon">📅</div>
-          <p><strong>Jeden Freitag um 19 Uhr</strong><br/>Königsberger Straße 47, 29225 Celle</p>
-          <p>Besondere Events stehen hier, sobald sie feststehen. Ob wir uns in den Ferien treffen, erfährst du auf <a href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener" style="color:var(--accent-pink)">Instagram</a>.</p>
+          <p><strong>Gerade steht kein Termin an.</strong></p>
+          <p>Neue Events stehen hier, sobald sie feststehen. Aktuelles findest du auf <a href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener" style="color:var(--accent-pink)">Instagram</a>.</p>
         </div>`;
       return;
     }
@@ -213,6 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       flow.appendChild(row);
+      if (ev === window.FREIZEIT) flow.appendChild(window.freizeitStreams());
 
       const isLast = i === group.events.length - 1;
       if (!isLast) {

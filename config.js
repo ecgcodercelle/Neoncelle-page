@@ -64,7 +64,7 @@ async function datenLaden(name) {
     if (error) throw error;
     return (data || []).map(r => {
         if (name === 'events') return { id: r.id, title: r.titel, date: r.datum, endDate: r.end_datum || '', time: r.uhrzeit || '', type: r.typ || '', desc: r.beschreibung || '', link: r.link || '' };
-        if (name === 'team') return { id: r.id, name: r.name, dabeiSeit: r.dabei_seit || '', ueberMich: r.ueber_mich || '', funFact: r.fun_fact || '', instagram: r.instagram || '', email: r.email || '', image: r.bild || '' };
+        if (name === 'team') return { id: r.id, name: r.name, dabeiSeit: r.dabei_seit || '', ueberMich: r.ueber_mich || '', funFact: r.fun_fact || '', instagram: r.instagram || '', email: r.email || '', image: r.bild || '', sichtbar: r.sichtbar !== false };
         if (name === 'faq') return { id: r.id, frage: r.frage, antwort: r.antwort || '' };
         return { id: r.id, bilderpfad: r.bild, beschreibung: r.beschreibung || '', position: { x: r.pos_x, y: r.pos_y }, breite: r.breite, hoehe: r.hoehe };
     });

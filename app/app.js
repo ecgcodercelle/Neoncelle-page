@@ -177,6 +177,90 @@ function terminZeile(t) {
     el('div', {}, el('b', {}, t.title), el('small', {}, zeit), t.link && el('small', {}, 'Mit Anmeldung')));
 }
 
+// ---------- Monatskalender ----------
+const kalender = { ansicht: 'monat', monat: heute().slice(0, 7), tag: null };
+const erster = t => t.date.slice(0, 10);
+const letzter = t => { const e = (t.endDate || '').slice(0, 10); return e > erster(t) ? e : erster(t); };
+const amTag = (liste, iso) => liste.filter(t => erster(t) <= iso && iso <= letzter(t));
+const nachDatum = liste => [...liste].sort((a, b) => a.date.localeCompare(b.date) || uhrzeit(a.time).localeCompare(uhrzeit(b.time)));
+
+function blaettere(schritt) {
+  const [j, m] = kalender.monat.split('-').map(Number);
+  kalender.monat = new Date(j, m - 1 + schritt, 1, 12).toLocaleDateString('sv-SE').slice(0, 7);
+  kalender.tag = null;
+  zeichne();
+}
+
+function termineInhalt(liste) {
+  const wahl = (wert, text) => el('button', { 'aria-pressed': String(kalender.ansicht === wert), onclick: () => { kalender.ansicht = wert; kalender.tag = null; zeichne(); } }, text);
+  const umschalter = el('div', { class: 'umschalter', role: 'group', 'aria-label': 'Ansicht' }, wahl('monat', 'Kalender'), wahl('liste', 'Liste'));
+  return [umschalter, ...(kalender.ansicht === 'monat' ? monatsAnsicht(liste) : listenAnsicht(liste))];
+}
+
+function listenAnsicht(liste) {
+  if (!liste.length) return [leer('Noch keine Termine', 'Mit dem Plus legst du den ersten an.')];
+  const sortiert = nachDatum(liste);
+  const kommend = sortiert.filter(t => letzter(t) >= heute());
+  const alt = sortiert.filter(t => letzter(t) < heute()).reverse();
+  return [
+    el('h2', {}, 'Kommende'),
+    ...(kommend.length ? kommend.map(terminZeile) : [el('p', { class: 'nichts' }, 'Nichts geplant. Mit dem Plus legst du einen Termin an.')]),
+    ...(alt.length ? [el('h2', {}, 'Vergangene'), ...alt.map(terminZeile)] : [])
+  ];
+}
+
+function monatsAnsicht(liste) {
+  const [j, m] = kalender.monat.split('-').map(Number);
+  const name = new Date(j, m - 1, 1, 12).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  const tage = new Date(j, m, 0).getDate();
+  const luecke = (new Date(j, m - 1, 1).getDay() + 6) % 7; // Woche beginnt am Montag
+  const pfeil = (schritt, text, form) => {
+    const b = el('button', { class: 'rund', 'aria-label': text, onclick: () => blaettere(schritt) });
+    b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${form}"/></svg>`;
+    return b;
+  };
+
+  const felder = Array.from({ length: tage }, (_, i) => {
+    const iso = `${kalender.monat}-${String(i + 1).padStart(2, '0')}`;
+    const da = amTag(liste, iso);
+    return el('button', {
+      class: 'kal-tag' + (iso === heute() ? ' heute' : '') + (da.length ? ' voll' : ''),
+      style: i ? null : `grid-column-start:${luecke + 1}`,
+      'aria-pressed': String(iso === kalender.tag),
+      'aria-label': `${tagText(iso)}, ${da.length ? da.map(t => t.title).join(', ') : 'kein Termin'}`,
+      onclick: () => { kalender.tag = kalender.tag === iso ? null : iso; zeichne(); }
+    }, i + 1, el('span', { class: 'punkte' }, da.slice(0, 3).map(t => el('i', { class: 'art-' + (TYPEN[t.type] ? t.type : 'default') }))));
+  });
+
+  const gitter = el('div', { class: 'kal-gitter' }, felder);
+  // Wischen blättert den Monat um
+  let start = null;
+  gitter.addEventListener('touchstart', e => { start = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, { passive: true });
+  gitter.addEventListener('touchend', e => {
+    if (!start) return;
+    const x = e.changedTouches[0].clientX - start[0], y = e.changedTouches[0].clientY - start[1];
+    start = null;
+    if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) { e.preventDefault(); blaettere(x < 0 ? 1 : -1); }
+  });
+
+  const karte = el('section', { class: 'kalender', 'aria-label': name },
+    el('div', { class: 'kal-kopf' },
+      pfeil(-1, 'Vorheriger Monat', 'm15 5-7 7 7 7'), el('b', { 'aria-live': 'polite' }, name), pfeil(1, 'Nächster Monat', 'm9 5 7 7-7 7')),
+    el('div', { class: 'kal-woche', 'aria-hidden': 'true' }, ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(t => el('span', {}, t))),
+    gitter,
+    kalender.monat !== heute().slice(0, 7) && el('button', { class: 'kal-heute', onclick: () => { kalender.monat = heute().slice(0, 7); kalender.tag = null; zeichne(); } }, 'Zurück zu heute'));
+
+  const gezeigt = nachDatum(kalender.tag ? amTag(liste, kalender.tag)
+    : liste.filter(t => erster(t).slice(0, 7) <= kalender.monat && kalender.monat <= letzter(t).slice(0, 7)));
+  return [
+    karte,
+    el('h2', {}, kalender.tag ? tagText(kalender.tag) : `Termine im ${name}`),
+    ...(gezeigt.length ? gezeigt.map(terminZeile) : [el('p', { class: 'nichts' }, kalender.tag ? 'An diesem Tag steht nichts an.' : 'In diesem Monat steht nichts an.')]),
+    kalender.tag && el('button', { class: 'knopf voll zweit', onclick: () => terminFormular({ date: kalender.tag }) },
+      `Termin am ${new Date(kalender.tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })} anlegen`)
+  ].filter(Boolean);
+}
+
 function terminFormular(t = {}) {
   const typ = el('select', { name: 'type' }, Object.entries(TYPEN).map(([k, v]) => el('option', { value: k }, v)));
   if (t.type && !TYPEN[t.type]) typ.append(el('option', { value: t.type }, t.type));
@@ -201,6 +285,8 @@ function terminFormular(t = {}) {
         titel: w.title.trim(), datum: w.date, end_datum: w.endDate || null, uhrzeit: w.time,
         typ: w.type, beschreibung: w.desc, link: link || null
       }, t.id);
+      kalender.monat = w.date.slice(0, 7); // den gespeicherten Termin gleich zeigen
+      kalender.tag = w.date;
       await aktualisiere('termine');
     },
     loeschen: t.id && (async () => { await loesche('events', t.id); await aktualisiere('termine'); }),
@@ -234,7 +320,8 @@ function teamFormular(m = {}, index = daten.team.length) {
       feld('Fun Fact', eingabe('funFact', m.funFact)),
       feld('Instagram', eingabe('instagram', m.instagram, { placeholder: 'Benutzername', autocapitalize: 'none' })),
       feld('E-Mail', eingabe('email', m.email, { type: 'email' })),
-      feld('Position auf der Website', platz)
+      feld('Position auf der Website', platz),
+      el('label', { class: 'haken' }, el('input', { type: 'checkbox', name: 'sichtbar', checked: m.sichtbar !== false }), 'Auf der Website anzeigen')
     ],
     speichern: async w => {
       if (!/^@?[\w.]*$/.test(w.instagram.trim())) throw new Error('Der Instagram-Name darf keine Leerzeichen haben, zum Beispiel neon.celle.');
@@ -242,7 +329,7 @@ function teamFormular(m = {}, index = daten.team.length) {
       if (datei.files[0]) bildPfad = await ladeHoch('team', datei.files[0]);
       const { id } = await speichere('team', {
         name: w.name.trim(), dabei_seit: w.dabeiSeit, ueber_mich: w.ueberMich, fun_fact: w.funFact,
-        instagram: w.instagram.trim().replace(/^@/, ''), email: w.email.trim(), bild: bildPfad,
+        instagram: w.instagram.trim().replace(/^@/, ''), email: w.email.trim(), bild: bildPfad, sichtbar: w.sichtbar === 'on',
         ...(m.id ? {} : { reihenfolge: 9999 })
       }, m.id);
       await aktualisiere('team');
@@ -438,25 +525,15 @@ const daten = {};
 async function aktualisiere(bereich) { daten[bereich] = await hole(BEREICHE[bereich].quelle); }
 const BEREICHE = {
   termine: {
-    titel: 'Termine', quelle: 'events', recht: 'events', neu: () => terminFormular(),
-    inhalt(liste) {
-      if (!liste.length) return [leer('Noch keine Termine', 'Mit dem Plus legst du den ersten an.')];
-      const vorbei = t => (t.endDate || t.date).slice(0, 10) < heute();
-      const sortiert = [...liste].sort((a, b) => a.date.localeCompare(b.date));
-      const kommend = sortiert.filter(t => !vorbei(t));
-      const alt = sortiert.filter(vorbei).reverse();
-      return [
-        el('h2', {}, 'Kommende'),
-        ...(kommend.length ? kommend.map(terminZeile) : [el('p', { style: 'padding:4px;color:var(--leise)' }, 'Nichts geplant. Mit dem Plus legst du einen Termin an.')]),
-        ...(alt.length ? [el('h2', {}, 'Vergangene'), ...alt.map(terminZeile)] : [])
-      ];
-    }
+    titel: 'Termine', quelle: 'events', recht: 'events', neu: () => terminFormular({ date: kalender.tag || undefined }),
+    inhalt: termineInhalt
   },
   team: {
     titel: 'Team', quelle: 'team', recht: 'team', neu: () => teamFormular(),
-    inhalt: liste => liste.length ? liste.map((m, i) => el('button', { class: 'zeile', onclick: () => teamFormular(m, i) },
+    inhalt: liste => liste.length ? liste.map((m, i) => el('button', { class: 'zeile' + (m.sichtbar === false ? ' vorbei' : ''), onclick: () => teamFormular(m, i) },
       m.image ? el('img', { class: 'foto', src: bildAdresse(m.image), alt: '', loading: 'lazy' }) : el('span', { class: 'foto' }, (m.name || '?')[0]),
-      el('div', {}, el('b', {}, m.name), m.dabeiSeit && el('small', {}, `Dabei seit ${m.dabeiSeit}`))))
+      el('div', {}, el('b', {}, m.name), m.dabeiSeit && el('small', {}, `Dabei seit ${m.dabeiSeit}`)),
+      m.sichtbar === false && el('span', { class: 'status' }, 'Ausgeblendet')))
       : [leer('Noch niemand im Team', 'Mit dem Plus fügst du jemanden hinzu.')]
   },
   galerie: {
