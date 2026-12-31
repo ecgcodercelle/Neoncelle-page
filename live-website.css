@@ -1,0 +1,38 @@
+/* NEON CELLE — Live-Umfrage auf der Startseite (live-website.js) */
+.live-knopf { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 28px); padding: 12px 24px 12px 20px; border-radius: 34px; border: 2px solid #de5d93; background: #111; color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); }
+.live-knopf[hidden] { display: none; }
+.live-knopf i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #de5d93; animation: live-puls 1.4s infinite; }
+.live-knopf b { display: block; overflow-wrap: anywhere; }
+.live-knopf small { color: #ccc; }
+@keyframes live-puls { 50% { box-shadow: 0 0 0 9px rgba(222, 93, 147, .25); } }
+@media (prefers-reduced-motion: reduce) { .live-knopf i { animation: none; } }
+
+.live-fenster { width: calc(100% - 24px); max-width: 760px; max-height: calc(100dvh - 24px); margin: auto; padding: 0; overflow: auto; border: 1px solid #444; border-radius: 26px; background: #101012; color: #fff; line-height: 1.5; }
+.live-fenster::backdrop { background: rgba(0, 0, 0, .72); }
+.live-fenster .blatt-kopf { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 8px 20px 8px 8px; background: #101012; border-bottom: 1px solid #2c2c2e; }
+.live-fenster .blatt-kopf h2 { flex: 1; margin: 0; font-size: 1.25rem; color: #fff; }
+.live-fenster .rund { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }
+.live-fenster .rund svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.live-fenster .live-zahl { color: #c5c5c5; font-size: .9rem; }
+.live-fenster .blatt-inhalt { padding: 18px 22px 26px; }
+.live-fenster .live-frage h3 { margin: 0 0 16px; font-size: 1.6rem; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.live-fenster p { color: #d0d0d0; margin: 0 0 16px; }
+.live-fenster .feld { display: block; margin-bottom: 16px; }
+.live-fenster .feld > span { display: block; margin-bottom: 6px; font-weight: 600; }
+.live-fenster .feld input { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #777; border-radius: 14px; background: #1c1c1f; color: #fff; font: inherit; font-size: 16px; }
+.live-fenster :focus-visible { outline: 2px solid #d7ec2d; outline-offset: 2px; }
+.live-fenster .frage { border: 0; padding: 0; margin: 0 0 14px; }
+.live-fenster .antwort { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; overflow-wrap: anywhere; }
+.live-fenster .antwort input { flex: none; width: 24px; height: 24px; accent-color: #d7ec2d; }
+.live-fenster .fehler { color: #ff9aac; }
+.live-fenster .fehler:empty { margin: 0; }
+.live-fenster .knopf { min-height: 50px; padding: 10px 24px; border: 0; border-radius: 26px; background: #d7ec2d; color: #000; font: inherit; font-weight: 700; cursor: pointer; }
+.live-fenster .knopf.zweit { background: #262629; color: #fff; border: 1px solid #555; }
+.live-fenster .knopf.voll { display: block; width: 100%; }
+.live-fenster .nur-sehen { margin-top: 10px; }
+.live-fenster .knopf:disabled { opacity: .5; }
+.live-fenster .leer { padding: 40px 10px; text-align: center; color: #c5c5c5; }
+.live-fenster .leer b { display: block; margin-bottom: 6px; font-size: 1.2rem; color: #fff; }
+.live-fenster .live-ergebnis { margin-top: 22px; }
+.live-fenster .live-ergebnis.ist-wolke { height: min(48dvh, 420px); border-radius: 20px; background: #1a1a1d; }
+.live-fenster .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

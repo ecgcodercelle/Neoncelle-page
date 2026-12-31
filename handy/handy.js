@@ -231,13 +231,8 @@
   });
 
   // ---------- "Ich komme": Alle sehen nur die Zahl ----------
-  let geraet = speicher.lies('geraet');
-  if (!geraet) {
-    const z = crypto.getRandomValues(new Uint8Array(16));
-    z[6] = z[6] & 15 | 64; z[8] = z[8] & 63 | 128;
-    geraet = [...z].map(b => b.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
-    speicher.merke('geraet', geraet);
-  }
+  // Live-Frage und Kennung teilt sich die App mit der Website (live.js)
+  const { geraet, liveOeffnen, liveBlatt } = neonLive({ speicher, zurueck: '#start', beimSchliessen: () => standLaden() });
   let zahlen = null; // null = Funktion in Supabase noch nicht eingerichtet oder kein Internet
   let dabei = speicher.lies('dabei') || [];
   function zusageKnopf(id) {
@@ -252,7 +247,7 @@
     const id = Number(k.dataset.zusage), an = !dabei.includes(id);
     document.querySelectorAll(`[data-zusage="${id}"]`).forEach(b => { b.disabled = true; });
     try {
-      const { data, error } = await sb.rpc('zusage_setzen', { p_event: id, p_geraet: geraet, p_dabei: an });
+      const { data, error } = await sb.rpc('zusage_setzen', { p_event: id, p_geraet: geraet(), p_dabei: an });
       if (error) throw error;
       zahlen[id] = data;
       dabei = an ? [...dabei, id] : dabei.filter(x => x !== id);
@@ -306,8 +301,6 @@
   };
 
   // ---------- Live-Frage mit Wortwolke ----------
-  const liveBlatt = $('#live-blatt');
-  let liveUhr = null, liveRunde = null;
   async function standLaden() {
     try {
       const { data, error } = await sb.rpc('app_stand', { p_site: SITE });
@@ -320,62 +313,6 @@
       if (data.live) $('#live-karte-frage').textContent = data.live.frage;
       return data;
     } catch (e) { console.warn('Mitmachen nicht geladen', e); }
-  }
-  function liveOeffnen() {
-    liveRunde = null;
-    liveBlatt.innerHTML = `<div class="blatt-kopf"><button type="button" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>Live</h2><span class="live-zahl"></span></div><div class="blatt-inhalt"><div class="live-frage"></div><div class="live-ergebnis"></div></div>`;
-    $('.blatt-kopf button', liveBlatt).onclick = () => liveBlatt.close();
-    if (!liveBlatt.open) liveBlatt.showModal();
-    liveLaden();
-  }
-  liveBlatt.addEventListener('close', () => { clearTimeout(liveUhr); if (location.hash === '#live') history.replaceState(null, '', '#start'); standLaden(); });
-  async function liveLaden() {
-    clearTimeout(liveUhr);
-    if (!document.hidden) try {
-      const { data, error } = await sb.rpc('live_stand', { p_site: SITE });
-      if (error) throw error;
-      if (liveBlatt.open) liveMalen(data);
-    } catch (e) { console.warn('Live nicht geladen', e); if (!liveRunde && liveBlatt.open) $('.live-frage', liveBlatt).innerHTML = leer('Keine Verbindung.', 'Wir versuchen es weiter.'); }
-    if (liveBlatt.open) liveUhr = setTimeout(liveLaden, 3000);
-  }
-  function liveMalen(r) {
-    const oben = $('.live-frage', liveBlatt), unten = $('.live-ergebnis', liveBlatt);
-    if (!r) {
-      if (liveRunde !== 'keine') { liveRunde = 'keine'; oben.innerHTML = leer('Gerade läuft nichts.', 'Sobald eine Frage startet, erscheint sie hier.'); unten.replaceChildren(); unten.removeAttribute('data-runde'); $('.live-zahl', liveBlatt).textContent = ''; }
-      return;
-    }
-    const meine = (speicher.lies('live') || {})[r.id];
-    const stand = r.id + '|' + r.offen + '|' + !!meine;
-    if (liveRunde !== stand) { liveRunde = stand; liveFormular(oben, r, meine); }
-    $('.live-zahl', liveBlatt).textContent = r.teilnehmer === 1 ? '1 macht mit' : `${r.teilnehmer} machen mit`;
-    unten.hidden = !meine && r.offen; // erst antworten, dann schauen
-    unten.classList.toggle('ist-wolke', r.art === 'wolke');
-    if (!unten.hidden) liveErgebnis(unten, r);
-  }
-  function liveFormular(ziel, r, meine) {
-    const titel = `<h3>${esc(r.frage)}</h3>`;
-    if (!r.offen) { ziel.innerHTML = titel + '<p class="umfrage-text">Die Antworten sind geschlossen.</p>'; return; }
-    if (meine) {
-      ziel.innerHTML = `${titel}<p class="umfrage-text">Deine Antwort: <b>${meine.map(esc).join(', ')}</b></p><button type="button" class="knopf zweit">Antwort ändern</button>`;
-      $('button', ziel).onclick = () => liveFormular(ziel, r, null);
-      return;
-    }
-    ziel.innerHTML = `${titel}<form>${r.art === 'auswahl'
-      ? `<fieldset class="frage"><legend class="nur-vorlesen">Antworten</legend>${r.optionen.map(o => `<label class="antwort"><input type="radio" name="w" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</fieldset>`
-      : [1, 2, 3].map(i => `<label class="feld"><span>${i === 1 ? 'Dein Wort' : i + '. Wort (freiwillig)'}</span><input name="w" maxlength="25" autocomplete="off" enterkeyhint="${i === 3 ? 'send' : 'next'}"${i === 1 ? ' required' : ''}></label>`).join('')}
-      <p class="fehler" role="alert"></p><button class="knopf voll">Absenden</button></form>`;
-    const form = $('form', ziel);
-    form.onsubmit = async e => {
-      e.preventDefault();
-      const worte = new FormData(form).getAll('w').map(w => w.trim()).filter(Boolean), knopf = $('.knopf', form), fehler = $('.fehler', form);
-      if (!worte.length) { fehler.textContent = 'Schreib bitte mindestens ein Wort.'; return; }
-      knopf.disabled = true;
-      const { error } = await sb.rpc('live_antworten_senden', { p_runde: r.id, p_geraet: geraet, p_worte: worte }).then(x => x, err => ({ error: err }));
-      knopf.disabled = false;
-      if (error) { fehler.textContent = error.code === 'P0001' ? error.message : 'Das hat nicht geklappt. Versuch es noch mal.'; return; }
-      speicher.merke('live', { [r.id]: worte });
-      liveLaden();
-    };
   }
   $('#live-karte').onclick = liveOeffnen;
 
