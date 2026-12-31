@@ -211,6 +211,39 @@ img {
   display: none !important;
 }
 
+/* Unterkategorien im Admin-Menü (siehe header-admin.html) */
+.nav-gruppe { position: relative; }
+.nav-gruppe-knopf {
+  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0;
+  background: none; border: 0; cursor: pointer;
+  font-family: var(--font-alt); font-weight: 500; font-size: 0.95rem; color: var(--text-secondary);
+}
+.nav-gruppe-knopf::after {
+  content: ''; width: 7px; height: 7px; margin-top: -4px;
+  border-right: 2px solid var(--accent-neon); border-bottom: 2px solid var(--accent-neon);
+  transform: rotate(45deg); transition: transform .2s;
+}
+.nav-gruppe.offen .nav-gruppe-knopf::after { transform: translateY(4px) rotate(225deg); }
+.nav-gruppe-knopf:hover, .nav-gruppe.aktiv .nav-gruppe-knopf { color: #D07F9C; }
+.nav-gruppe-knopf:focus-visible, .nav-unter a:focus-visible { outline: 2px solid var(--accent-neon); outline-offset: 3px; border-radius: 6px; }
+.nav-unter { display: none; list-style: none; margin: 0; }
+.nav-gruppe.offen .nav-unter { display: block; }
+.nav-unter a { display: block; white-space: nowrap; }
+@media (min-width: 1025px) {
+  .nav-unter {
+    position: absolute; top: calc(100% + 14px); right: -14px; min-width: 250px; padding: 8px;
+    background: #000; border: 2px solid var(--accent-neon); border-radius: 16px;
+  }
+  .nav-unter::before { content: ''; position: absolute; left: 0; right: 0; top: -20px; height: 20px; } /* Maus darf die Lücke überqueren */
+  .nav-unter a { padding: 11px 12px; border-radius: 10px; }
+  .nav-unter a:hover { background: #1c1c1c; }
+  .nav-unter .auth-logout a { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (min-width: 1025px) and (hover: hover) {
+  .nav-gruppe:hover .nav-unter { display: block; }
+  .navbar-links:hover .nav-gruppe.offen:not(:hover) .nav-unter { display: none; } /* nie zwei gleichzeitig */
+}
+
 /* Admin-Variante der gleichen Navbar (siehe header-admin.html) */
 .navbar-admin-badge {
   font-family: var(--font-alt);

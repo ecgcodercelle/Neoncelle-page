@@ -80,10 +80,15 @@
     if (!info || !header) return;
     var liste = header.querySelector('.navbar-links');
     if (!liste) return;
-    liste.querySelectorAll('li').forEach(function (li) {
+    liste.querySelectorAll('li:not(.nav-gruppe)').forEach(function (li) {
       var a = li.querySelector('a');
       var ziel = a && a.getAttribute('href');
       if (ziel && NAV_RECHTE[ziel] && !hat(NAV_RECHTE[ziel])) li.style.display = 'none';
+    });
+    // Gruppen ohne erlaubten Punkt ganz ausblenden
+    liste.querySelectorAll('.nav-gruppe').forEach(function (g) {
+      var sichtbar = Array.from(g.querySelectorAll('.nav-unter li')).some(function (li) { return li.style.display !== 'none'; });
+      g.style.display = sichtbar ? '' : 'none';
     });
     if (!liste.querySelector('.auth-logout')) {
       var li = el('<li class="auth-logout"><a href="#">🚪 Abmelden (' + esc(info.benutzer) + ')</a></li>');
@@ -91,7 +96,7 @@
         e.preventDefault();
         sb.auth.signOut().finally(function () { location.reload(); });
       });
-      liste.appendChild(li);
+      (liste.querySelector('.nav-konto') || liste).appendChild(li);
     }
   }
 

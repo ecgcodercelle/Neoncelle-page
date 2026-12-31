@@ -54,6 +54,12 @@
         const [x, y, groesse] = plaetze[zahlen.length][i];
         return `<text x="${x}" y="${y}" style="font-size:${groesse}px">${String(zahl).padStart(2, '0')}</text>`;
       }).join('');
+      // Falls der Blitz im Editor verschoben, gedreht oder vergrößert wurde: Zahlen mitnehmen
+      const bild = box.querySelector('.hero-logo');
+      if (bild) {
+        const b = getComputedStyle(bild);
+        Object.assign(uhr.style, { inset: 'auto', left: bild.offsetLeft + 'px', top: bild.offsetTop + 'px', width: bild.offsetWidth + 'px', height: bild.offsetHeight + 'px', translate: b.translate, rotate: b.rotate });
+      }
       setTimeout(tick, rest % 1000 || 1000); // genau zum Sekundenwechsel
     })();
   }

@@ -31,7 +31,7 @@
 
   <main class="we">
     <h1 class="admin-title">Website bearbeiten ✏️</h1>
-    <p>Wähle eine Seite. Tippe dort auf einen Text und schreib los, oder tippe auf ein Bild, um es größer zu ziehen oder auszutauschen. Nach „Speichern“ sehen es alle.</p>
+    <p>Wähle eine Seite. Dort kannst du alles anklicken, frei verschieben und größer oder kleiner ziehen. Doppelklick ändert Texte und Bilder. Nach „Speichern“ sehen es alle.</p>
     <section class="we-karte">
       <h2>Seite öffnen</h2>
       <div class="we-seiten">
@@ -54,6 +54,24 @@
     const box = document.getElementById('we-liste'), meldung = document.getElementById('we-meldung');
     const nurText = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
 
+    // Position, neue Elemente und Reihenfolge erkennt man am Selector (siehe seiten-inhalt.js)
+    const LAYOUT = { '@stil': 'Position und Aussehen', '@neu': 'Neues Element', '@reihe': 'Reihenfolge' };
+    const layout = r => LAYOUT[r.selector.split('|')[0]];
+    const stelle = r => r.selector.split('|').pop().split(' > ').slice(-2).join(' > ');
+    function beschreibung(r) {
+      if (layout(r)) {
+        try {
+          const w = JSON.parse(r.wert);
+          if (r.selector.startsWith('@neu|')) return nurText(w.html) || w.typ;
+          if (r.selector.startsWith('@reihe|')) return 'Bereich umsortiert: ' + stelle(r);
+          return [w.d && 'Computer', w.m && 'Handy', w.a && 'Farben und Form'].filter(Boolean).join(', ') + ' · ' + stelle(r);
+        } catch (e) { return stelle(r); }
+      }
+      if (r.art === 'text') return nurText(r.wert).slice(0, 140);
+      if (r.art === 'hide') return 'Bereich ' + stelle(r);
+      return (r.wert || '').replace(/#groesse=(\d+)$/, ' · Größe $1 %');
+    }
+
     async function liste() {
       const { data, error } = await sb.from('seiten_aenderungen').select('*').eq('site', SITE).order('geaendert', { ascending: false });
       box.replaceChildren();
@@ -63,15 +81,18 @@
       data.forEach(r => {
         const zeile = document.createElement('div'); zeile.className = 'we-zeile';
         const info = document.createElement('div'), klein = document.createElement('small');
-        klein.textContent = `${NAMEN[r.seite] || r.seite} · ${ART[r.art]}`;
-        info.append(klein, r.art === 'text' ? nurText(r.wert).slice(0, 140) : r.art === 'hide' ? 'Bereich ' + r.selector.split(' > ').pop() : (r.wert || '').replace(/#groesse=(\d+)$/, ' · Größe $1 %'));
+        klein.textContent = `${NAMEN[r.seite] || r.seite} · ${layout(r) || ART[r.art]}`;
+        info.append(klein, beschreibung(r));
         const knopf = document.createElement('button');
         knopf.className = 'btn-delete'; knopf.textContent = 'Zurücknehmen';
         knopf.onclick = async () => {
           if (!confirm('Diese Änderung zurücknehmen? Dann steht dort wieder das Original.')) return;
           const d = await sb.from('seiten_aenderungen').delete().match({ site: SITE, seite: r.seite, selector: r.selector, art: r.art });
           if (d.error) { meldung.textContent = d.error.message; return; }
-          try { sessionStorage.removeItem('seiten-aenderungen-' + r.seite); } catch (e) { /* egal */ }
+          if (r.selector.startsWith('@neu|')) { // Aussehen des Elements mit entfernen
+            await sb.from('seiten_aenderungen').delete().match({ site: SITE, seite: r.seite, selector: `@stil|sc-block[data-neu="${r.selector.slice(5)}"]`, art: 'text' });
+          }
+          try { Object.keys(sessionStorage).filter(k => k.startsWith('scRows_')).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* egal */ }
           liste();
         };
         zeile.append(info, knopf);

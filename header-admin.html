@@ -5,19 +5,35 @@
       <span class="navbar-admin-badge">Admin</span>
     </a>
     <button class="nav-toggle" type="button" aria-label="Menü öffnen" aria-expanded="false">☰</button>
+    <!-- Neuer Bereich: <li> in die passende Gruppe schreiben und das Recht in admin-auth.js (NAV_RECHTE) eintragen -->
     <ul class="navbar-links">
-      <li><a href="admin.html">📅 Events</a></li>
-      <li><a href="admin-team.html">⚡ Team</a></li>
-      <li><a href="admin-faq.html">❓ FAQ</a></li>
-      <li><a href="adminumfrag.html">🗳️ Umfrage</a></li>
-      <li><a href="admin-editor.html">✏️ Website bearbeiten</a></li>
-      <li><a href="admin-texte.html">📝 Texte</a></li>
-      <li><a href="admin-bibelverse.html">📖 Bibelverse</a></li>
-      <li><a href="editor.html">🖼️ Galerie Editor</a></li>
-      <li><a href="admin-fotos.html">📸 Fotos</a></li>
-      <li><a href="admin-konten.html">👤 Konten</a></li>
-      <li><a href="app/">📱 Handy-App</a></li>
-      <li><a href="index.html">← Zur Website</a></li>
+      <li class="nav-gruppe">
+        <button type="button" class="nav-gruppe-knopf" aria-expanded="false"><span>Inhalte</span></button>
+        <ul class="nav-unter">
+          <li><a href="admin.html">📅 Events</a></li>
+          <li><a href="admin-team.html">⚡ Team</a></li>
+          <li><a href="adminumfrag.html">🗳️ Umfrage</a></li>
+          <li><a href="admin-bibelverse.html">📖 Bibelverse</a></li>
+          <li><a href="admin-faq.html">❓ FAQ</a></li>
+        </ul>
+      </li>
+      <li class="nav-gruppe">
+        <button type="button" class="nav-gruppe-knopf" aria-expanded="false"><span>Website und Bilder</span></button>
+        <ul class="nav-unter">
+          <li><a href="admin-editor.html">✏️ Website bearbeiten</a></li>
+          <li><a href="admin-texte.html">📝 Texte</a></li>
+          <li><a href="editor.html">🖼️ Galerie Editor</a></li>
+          <li><a href="admin-fotos.html">📸 Fotos</a></li>
+        </ul>
+      </li>
+      <li class="nav-gruppe">
+        <button type="button" class="nav-gruppe-knopf" aria-expanded="false"><span>Konto</span></button>
+        <ul class="nav-unter nav-konto">
+          <li><a href="admin-konten.html">👤 Konten</a></li>
+          <li><a href="app/">📱 Handy-App</a></li>
+          <li><a href="index.html">← Zur Website</a></li>
+        </ul>
+      </li>
     </ul>
   </div>
 </nav>

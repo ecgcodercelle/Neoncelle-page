@@ -75,6 +75,10 @@
   .navbar.nav-open .navbar-links { display: flex; }
   .navbar-links li + li { border-top: 1px solid #222; }
   .navbar-links a { display: block; padding: 14px 14px; font-size: 1.05rem; }
+  .nav-gruppe-knopf { width: 100%; min-height: 52px; padding: 0 16px 0 14px; justify-content: space-between; font-size: 1.1rem; font-weight: 700; }
+  .nav-unter { padding: 0 0 8px 14px; }
+  .navbar-links .nav-unter li + li { border-top: 0; }
+  .nav-unter a { padding: 12px 14px; font-size: 1rem; border-left: 2px solid var(--accent-neon); }
 
   .about-grid { grid-template-columns: 1fr !important; gap: 40px !important; }
   .team-grid-container { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important; }
