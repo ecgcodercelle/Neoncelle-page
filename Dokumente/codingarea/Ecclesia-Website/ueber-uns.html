@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Über uns — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* HERO BANNER OBEN */
+        .about-hero {
+            position: relative;
+            margin-top: 60px;
+            height: 340px;
+            overflow: hidden;
+        }
+        .about-hero img { width: 100%; height: 100%; object-fit: cover; }
+        .about-hero::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+        }
+        .about-hero-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%;
+        }
+        .about-hero-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .about-hero-text h1 { font-size: 36px; margin: 0; }
+
+        /* TEXTBEREICHE */
+        .about-wrapper { padding: 80px 6%; max-width: 1100px; margin: 0 auto; }
+
+        .about-intro { max-width: 720px; margin: 0 auto 30px; text-align: center; }
+
+        .about-wrapper h2 { font-size: 26px; margin-bottom: 16px; color: #111; }
+
+        .about-wrapper p {
+            font-family: 'Open Sans', sans-serif;
+            font-size: 16px;
+            line-height: 1.8;
+            color: #444;
+            margin-bottom: 18px;
+        }
+
+        .about-wrapper a {
+            color: #b8973e;
+            font-weight: bold;
+            text-decoration: none;
+            border-bottom: 1px solid #e2be5a;
+        }
+        .about-wrapper a:hover { color: #e2be5a; }
+
+        .bible-quote {
+            font-style: italic;
+            color: #111;
+            border-left: 3px solid #e2be5a;
+            padding-left: 18px;
+            margin: 25px auto;
+            text-align: left;
+            max-width: 600px;
+        }
+
+        .about-block { padding: 70px 0; }
+        .about-block:nth-of-type(even) { background-color: #f9f9f9; }
+
+        /* SCHÖNER ABSCHLUSS-BANNER STATT SCHWARZER BOX */
+        .about-closing {
+            position: relative;
+            height: 280px;
+            overflow: hidden;
+            border-radius: 16px;
+            margin: 20px 0 0;
+        }
+        .about-closing img { width: 100%; height: 100%; object-fit: cover; }
+        .about-closing::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(0deg, rgba(17,17,17,0.75) 0%, rgba(17,17,17,0.25) 100%);
+        }
+        .about-closing-text {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%; max-width: 560px;
+        }
+        .about-closing-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .about-closing-text p {
+            color: #fff; font-size: 19px; font-weight: bold; margin: 0;
+            font-family: 'Open Sans', sans-serif;
+        }
+
+        /* VISION: ÜBERLAPPENDE BILDER-COLLAGE STATT PLAIN GRID */
+        .photo-collage {
+            position: relative;
+            height: 440px;
+            margin: 50px 0 30px;
+        }
+        .photo-collage img {
+            position: absolute;
+            border: 6px solid #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(0,0,0,0.22);
+            object-fit: cover;
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+        }
+        .photo-collage img:hover {
+            transform: scale(1.03) rotate(0deg) !important;
+            box-shadow: 0 25px 55px rgba(0,0,0,0.3);
+            z-index: 10 !important;
+        }
+        .photo-collage .photo-1 {
+            width: 58%; height: 100%;
+            top: 0; left: 0;
+            z-index: 1;
+        }
+        .photo-collage .photo-2 {
+            width: 42%; height: 58%;
+            bottom: 0; right: 4%;
+            z-index: 2;
+            transform: rotate(-3deg);
+        }
+        .photo-collage .photo-3 {
+            width: 32%; height: 42%;
+            top: 6%; right: 12%;
+            z-index: 3;
+            transform: rotate(4deg);
+        }
+        @media (max-width: 700px) {
+            .photo-collage { height: auto; display: flex; flex-direction: column; gap: 16px; }
+            .photo-collage img {
+                position: static !important; width: 100% !important; height: 220px !important;
+                transform: none !important; border: none;
+            }
+        }
+
+        /* IN 4 SCHRITTEN */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 24px;
+            margin-top: 30px;
+        }
+        .step-card {
+            background-color: #fff;
+            border-radius: 16px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        .step-card .step-number {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 40px; height: 40px; border-radius: 16px;
+            background-color: #111; color: #e2be5a; font-weight: bold; font-size: 16px;
+            margin-bottom: 14px;
+        }
+        .step-card p { font-size: 15px; margin: 0; color: #333; }
+
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <!-- HERO -->
+    <div class="about-hero">
+        <img src="images/unter_header.jpg" alt="Über uns">
+        <div class="about-hero-text">
+            <div class="section-eyebrow">Über uns</div>
+            <h1>Warum wir Gemeinde lieben?</h1>
+        </div>
+    </div>
+
+    <div class="about-wrapper">
+
+        <!-- INTRO / VISION -->
+        <div class="about-intro">
+            <div class="section-eyebrow">Unsere Vision</div>
+            <h2 style="text-align:center;">Warum wir Gemeinde lieben</h2>
+            <p>
+                Weil sie ein Ort ist, an dem Menschen Gott begegnen – und einander. Diese Erfahrungen prägen uns
+                und verbinden uns über alle Unterschiede hinweg.
+            </p>
+            <p class="bible-quote">
+                „Wovon das Herz voll ist, davon spricht der Mund“ (Lukas 6,45)
+            </p>
+            <p>
+                Wir laden dich ein, diese liebevolle Begegnung mit Gott in unseren Gottesdiensten oder Kleingruppen
+                zu erleben. Über unser Gemeindeleben hinaus ist uns wichtig, an allen Orten unseres Lebens mit dem,
+                was uns Gott geschenkt hat, positiv Einfluss zu nehmen.
+            </p>
+            <div class="photo-collage">
+                <img class="photo-1" src="images/bild1.jpg" alt="Gemeinde Celle">
+                <img class="photo-2" src="images/bild2.jpg" alt="Gemeinde Celle">
+                <img class="photo-3" src="images/bild3.jpg" alt="Gemeinde Celle">
+            </div>
+        </div>
+
+        <!-- IN 4 SCHRITTEN -->
+        <div class="about-block">
+            <div class="section-heading-center">
+                <div class="section-eyebrow" style="text-align:center;">Dein Weg bei uns</div>
+                <h2>Diese Vision verfolgen wir in 4 Schritten</h2>
+            </div>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <p><strong>Gott kennen</strong> – durch unsere Gottesdienste.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <p><strong>Im Glauben wachsen</strong> – durch unsere Kleingruppen.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <p><strong>Den nächsten Schritt gehen</strong> – durch unseren Alphakurs.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <p><strong>Ankommen & Freunde finden</strong> – z.B. beim Café Come In.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- GOTTESDIENSTE: BILD + TEXT -->
+        <div class="about-block">
+            <div class="split-layout">
+                <div class="split-image">
+                    <img src="images/bild1.jpg" alt="Gottesdienst">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Kraft für den Alltag</div>
+                    <h2>Unsere <a href="gottesdienst.html">Gottesdienste</a></h2>
+                    <p>
+                        Mit inspirierender Musik und lebensnahen <a href="mediathek.html">Predigten</a>
+                        möchten wir Kraft für den Alltag schenken. Jeder ist herzlich willkommen! Unsere Botschaften
+                        sind lebensnah, biblisch und jesuszentriert. Kinder sind herzlich willkommen! Für sie gibt
+                        es parallel zum Gottesdienst altersgerechte <a href="kindergottesdienst.html">Kindergottesdienste</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- WER WIR SIND: TEXT + BILD (gespiegelt) -->
+        <div class="about-block">
+            <div class="split-layout reverse">
+                <div class="split-image">
+                    <img src="images/bild2.jpg" alt="Wer wir sind">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Gemeinschaft</div>
+                    <h2>Wer wir sind</h2>
+                    <p>
+                        Die Ecclesia-Celle ist eine freie evangelische Gemeinde. „Frei" bedeutet, dass Mitgliedschaft
+                        und Spenden vollkommen freiwillig sind – unsere Gemeinde trägt sich ausschließlich durch
+                        Spenden.
+                    </p>
+                    <p>
+                        Wir sind Teil der <a href="https://www.ecclesia-kirchen.de" target="_blank" rel="noopener">ECCLESIA-Kirchen e.V.</a>
+                        mit Sitz in Solingen und gehören zum Bund Freikirchlicher <a href="http://www.bfp.de/" target="_blank" rel="noopener">Pfingstgemeinden KdöR (BFP)</a>
+                        mit Sitz in Erzhausen. Außerdem pflegen wir eine enge Verbindung zu anderen Gemeinden in
+                        Celle, insbesondere durch die <a href="http://www.ead-celle.de/" target="_blank" rel="noopener">Evangelische Allianz Celle</a>.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ABSCHLUSS-BANNER -->
+        <div class="about-closing">
+            <img src="images/bild4.png" alt="Komm vorbei">
+            <div class="about-closing-text">
+                <div class="section-eyebrow">Willkommen</div>
+                <p>Möchtest du mehr erfahren? Dann komm vorbei – wir freuen uns auf dich!</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+</body>
+</html>

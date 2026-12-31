@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gottesdienst — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* HERO BANNER OBEN */
+        .gd-hero {
+            position: relative;
+            margin-top: 60px;
+            height: 340px;
+            overflow: hidden;
+        }
+        .gd-hero img { width: 100%; height: 100%; object-fit: cover; }
+        .gd-hero::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.45);
+        }
+        .gd-hero-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%;
+        }
+        .gd-hero-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .gd-hero-text h1 { font-size: 36px; margin-bottom: 10px; }
+        .gd-hero-text .gd-address {
+            font-family: 'Open Sans', sans-serif;
+            font-size: 15px;
+            color: #f0f0f0;
+        }
+
+        /* TEXTBEREICHE */
+        .gd-wrapper { padding: 80px 6%; max-width: 1100px; margin: 0 auto; }
+
+        .gd-intro { max-width: 720px; margin: 0 auto 30px; text-align: center; }
+
+        .gd-wrapper h2 { font-size: 26px; margin-bottom: 16px; color: #111; }
+
+        .gd-wrapper p {
+            font-family: 'Open Sans', sans-serif;
+            font-size: 16px;
+            line-height: 1.8;
+            color: #444;
+            margin-bottom: 18px;
+        }
+
+        .gd-wrapper a {
+            color: #b8973e;
+            font-weight: bold;
+            text-decoration: none;
+            border-bottom: 1px solid #e2be5a;
+        }
+        .gd-wrapper a:hover { color: #e2be5a; }
+
+        .gd-block { padding: 70px 0; }
+        .gd-block:nth-of-type(even) { background-color: #f9f9f9; }
+
+        .gd-map {
+            width: 100%;
+            height: 340px;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        /* ABSCHLUSS-BANNER */
+        .gd-closing {
+            position: relative;
+            height: 260px;
+            overflow: hidden;
+            border-radius: 16px;
+            margin: 20px 0 0;
+        }
+        .gd-closing img { width: 100%; height: 100%; object-fit: cover; }
+        .gd-closing::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(0deg, rgba(17,17,17,0.75) 0%, rgba(17,17,17,0.25) 100%);
+        }
+        .gd-closing-text {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%; max-width: 560px;
+        }
+        .gd-closing-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .gd-closing-text p {
+            color: #fff; font-size: 19px; font-weight: bold; margin: 0;
+            font-family: 'Open Sans', sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <!-- HERO -->
+    <div class="gd-hero">
+        <img src="images/bild3.jpg" alt="Gottesdienst">
+        <div class="gd-hero-text">
+            <div class="section-eyebrow">Gottesdienst</div>
+            <h1>Königsberger Str. 47</h1>
+            <div class="gd-address">Jeden Sonntag um 10:30 Uhr</div>
+        </div>
+    </div>
+
+    <div class="gd-wrapper">
+
+        <!-- INTRO -->
+        <div class="gd-intro">
+            <p>
+                Unsere Gottesdienste leben mit Musik und alltagsrelevanter Verkündigung. Alle, von klein bis groß,
+                sind herzlich willkommen. Unsere Inhalte sind biblischen Ursprungs und christuszentriert. Parallel
+                zum Gottesdienst besteht die Möglichkeit, Angebote für verschiedene Altersgruppen der Kinder wahr
+                zu nehmen. Nach dem Gottesdienst lieben wir es, bei einem Kaffee Gemeinschaft zu pflegen und
+                Menschen kennenzulernen. Wir freuen uns, wenn wir dich nächsten Sonntag sehen würden.
+            </p>
+        </div>
+
+        <!-- WAS ERWARTET MICH -->
+        <div class="gd-block">
+            <div class="split-layout">
+                <div class="split-image">
+                    <img src="images/bild4.png" alt="Was erwartet mich">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Ablauf</div>
+                    <h2>Was erwartet mich?</h2>
+                    <p>
+                        Der Gottesdienst am Sonntag dauert ca. 90 Minuten. Du darfst dich auf eine entspannte und
+                        freundliche Atmosphäre freuen. Unser Gottesdienst beginnt mit zeitgemäßer Musik und geht in
+                        eine praktische und für dein Leben relevante <a href="mediathek.html">Predigt</a> über.
+                    </p>
+                    <p>
+                        Deine <a href="kindergottesdienst.html">Kinder</a>
+                        werden von Mitarbeitern betreut (Eltern von 0-3-jährigen sind in unserem Eltern-Kind-Raum
+                        mit Tonübertragung willkommen). Nach dem Gottesdienst kannst du in Gemeinschaft Kaffee und
+                        Kuchen in unserem Bistro genießen.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PARKMÖGLICHKEITEN -->
+        <div class="gd-block">
+            <div class="split-layout reverse">
+                <div class="split-image">
+                    <iframe
+                        class="gd-map"
+                        src="https://www.google.com/maps?q=K%C3%B6nigsberger+Str.+47,+29225+Celle&output=embed"
+                        title="Anfahrt Königsberger Str. 47, Celle"
+                        loading="lazy">
+                    </iframe>
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Anfahrt</div>
+                    <h2>Gibt es Parkmöglichkeiten?</h2>
+                    <p>
+                        Wir haben auf unserem Gelände Parkplätze. Außerdem kann man kostenlos in den Nebenstraßen
+                        parken. Schau dir die Gemeinde auf <a href="https://www.google.de/maps/place/K%C3%B6nigsberger+Str.+47,+29225+Celle/@52.6100434,10.0471993,17z/data=!4m5!3m4!1s0x47b017e5dce0943f:0x94db8147e78acacd!8m2!3d52.6103789!4d10.0483044?hl=de" target="_blank" rel="noopener">Google Maps</a> an.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANSCHLUSS FINDEN -->
+        <div class="gd-block">
+            <div class="split-layout">
+                <div class="split-image">
+                    <img src="images/bild2.jpg" alt="Anschluss finden">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Gemeinschaft</div>
+                    <h2>Wie kann ich andere kennenlernen und Anschluss finden?</h2>
+                    <p>
+                        Dafür gibt es verschiedene Möglichkeiten. Dein erster Schritt ist, an unserem
+                        <a href="http://www.ecg-celle.de/kleingruppen/alphakurs/" target="_blank" rel="noopener">Alphakurs</a>
+                        teilzunehmen oder dich einer unserer <a href="kleingruppen.html">Kleingruppen</a>
+                        anzuschließen. Bei all dem kannst du Freundschaften aufbauen und mehr über das Leben und die
+                        Gemeinde erfahren. Währenddessen bekommst du die Möglichkeit, in deinem Glauben zu wachsen.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABSCHLUSS-BANNER -->
+        <div class="gd-closing">
+            <img src="images/bild1.jpg" alt="Wir freuen uns auf dich">
+            <div class="gd-closing-text">
+                <div class="section-eyebrow">Bis Sonntag</div>
+                <p>Wir freuen uns, wenn wir dich nächsten Sonntag sehen würden!</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+</body>
+</html>

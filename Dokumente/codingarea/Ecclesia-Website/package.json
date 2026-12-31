@@ -1,0 +1,15 @@
+{
+    "name": "ecclesia-celle-website",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Website der Ecclesia Church Celle",
+    "scripts": {
+        "dev": "vite",
+        "videos": "node scripts/fetch-videos.mjs",
+        "build": "vite build",
+        "preview": "vite preview"
+    },
+    "devDependencies": {
+        "vite": "^5.4.0"
+    }
+}

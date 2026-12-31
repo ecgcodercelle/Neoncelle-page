@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unser Team — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .team-wrapper { background-color: #fbf7f0; padding: 10px 6% 90px; }
+        .team-inner { max-width: 1200px; margin: 0 auto; }
+        .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 28px; }
+        .team-card { background: #fff; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            display: flex; flex-direction: column; transition: transform .25s ease, box-shadow .25s ease; }
+        .team-card:hover { transform: translateY(-6px); box-shadow: 0 18px 40px rgba(0,0,0,0.14); }
+        .team-foto { width: 100%; aspect-ratio: 4 / 5; background: #f4f0e4 center / cover no-repeat; display: flex; align-items: center;
+            justify-content: center; font-size: 54px; font-weight: 800; color: #e2be5a; background-color: #111; }
+        .team-body { padding: 22px 24px 28px; }
+        .team-rolle { font-family: 'Arial', sans-serif; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #b8973e; font-weight: bold; margin-bottom: 6px; }
+        .team-card h2 { font-size: 21px; color: #111; margin-bottom: 10px; }
+        .team-card p { font-size: 14px; line-height: 1.65; color: #555; }
+        .team-status { text-align: center; color: #888; font-family: 'Arial', sans-serif; padding: 60px 20px; grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <main>
+        <section class="hub-hero">
+            <div class="section-eyebrow">Gemeinde</div>
+            <h1>Unser Team</h1>
+            <p>Diese Menschen sind für dich da – im Gottesdienst, in den Gruppen und im Alltag.</p>
+        </section>
+
+        <div class="team-wrapper">
+            <div class="team-inner">
+                <div class="team-grid" id="team-grid">
+                    <div class="team-status">Team wird geladen …</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+
+    <script>
+        (function () {
+            const URL_ = "https://akddwqnuhnpkykfbbxgl.supabase.co";
+            const KEY = "sb_publishable_G92WbHSoWK8mkx4_ed-nTw_3fSlaN2z";
+            const grid = document.getElementById("team-grid");
+            const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+            const sicher = u => /^https:\/\//i.test(String(u || "")) ? u : "";
+            const ini = n => String(n || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase();
+
+            fetch(`${URL_}/rest/v1/team_mitglieder?select=name,rolle,text,foto_url&aktiv=eq.true&order=sortierung.asc,id.asc`, {
+                headers: { apikey: KEY, Authorization: "Bearer " + KEY }
+            })
+            .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(list => {
+                if (!list.length) { grid.innerHTML = '<div class="team-status">Hier stellt sich bald unser Team vor.</div>'; return; }
+                grid.innerHTML = list.map(p => `
+                    <article class="team-card">
+                        <div class="team-foto" ${sicher(p.foto_url) ? `style="background-image:url('${esc(sicher(p.foto_url))}')" role="img" aria-label="${esc(p.name)}"` : ""}>${sicher(p.foto_url) ? "" : esc(ini(p.name))}</div>
+                        <div class="team-body">
+                            ${p.rolle ? `<div class="team-rolle">${esc(p.rolle)}</div>` : ""}
+                            <h2>${esc(p.name)}</h2>
+                            ${p.text ? `<p>${esc(p.text)}</p>` : ""}
+                        </div>
+                    </article>`).join("");
+            })
+            .catch(() => { grid.innerHTML = '<div class="team-status">Das Team konnte gerade nicht geladen werden.</div>'; });
+        })();
+    </script>
+</body>
+</html>

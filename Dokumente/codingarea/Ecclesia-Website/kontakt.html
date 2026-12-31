@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kontakt &amp; Gebet — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #fbf7f0; }
+
+        .kontakt-wrapper { padding: 165px 6% 100px; max-width: 760px; margin: 0 auto; }
+        .kontakt-wrapper .section-eyebrow { text-align: center; }
+        .kontakt-wrapper h1 { font-size: 34px; text-align: center; margin-bottom: 12px; color: #111; }
+        .kontakt-intro {
+            text-align: center; max-width: 520px; margin: 0 auto 36px;
+            font-size: 16px; line-height: 1.7; color: #555;
+        }
+
+        /* TABS */
+        .kontakt-tabs {
+            display: flex; gap: 6px; padding: 6px; background: #fff; border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06); margin-bottom: 24px;
+        }
+        .kontakt-tab {
+            flex: 1; border: none; cursor: pointer; padding: 14px 10px; border-radius: 12px;
+            background: transparent; color: #111; font-size: 12px; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 1.5px;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+        .kontakt-tab:hover { background: #f4f0e4; }
+        .kontakt-tab.active { background: #111; color: #fff; }
+        .kontakt-tab.active:hover { background: #e2be5a; color: #111; }
+
+        /* KARTE */
+        .kontakt-card {
+            background: #fff; border-radius: 22px; padding: 36px 34px 32px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+        .kontakt-form { display: none; }
+        .kontakt-form.active { display: block; }
+
+        .kontakt-form h2 { font-size: 22px; margin-bottom: 6px; color: #111; }
+        .kontakt-hint { font-size: 14px; color: #888; margin-bottom: 26px; line-height: 1.6; }
+
+        .pflicht-hinweis {
+            font-size: 13px; color: #777; margin: -12px 0 24px; line-height: 1.5;
+        }
+        .pflicht-hinweis span { color: #b8973e; font-weight: bold; }
+
+        .field { margin-bottom: 20px; }
+        .field > label, .field legend {
+            display: block; font-size: 12px; font-weight: bold; text-transform: uppercase;
+            letter-spacing: 1px; color: #b8973e; margin-bottom: 8px; padding: 0;
+        }
+        .field > label small { text-transform: none; letter-spacing: 0; font-weight: 400; color: #999; }
+
+        .field input[type="text"],
+        .field input[type="email"],
+        .field textarea {
+            width: 100%; padding: 14px 16px; background: #fff; color: #111;
+            border: 1px solid #ddd; border-radius: 16px; outline: none;
+            font-size: 15px; font-family: 'Open Sans', sans-serif;
+            transition: border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .field textarea { min-height: 150px; resize: vertical; line-height: 1.6; }
+        .field input::placeholder, .field textarea::placeholder { color: #aaa; }
+        .field input:focus, .field textarea:focus {
+            border-color: #e2be5a; box-shadow: 0 0 0 3px rgba(226,190,90,0.18);
+        }
+
+        /* AUSWAHL-KARTEN (Radio) */
+        fieldset.field { border: none; padding: 0; min-width: 0; }
+        .choice {
+            display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; margin-bottom: 10px;
+            border: 1px solid #ddd; border-radius: 16px; cursor: pointer; font-size: 15px;
+            color: #333; line-height: 1.5; transition: border-color 0.2s ease, background-color 0.2s ease;
+        }
+        .field > label.choice {
+            display: flex; text-transform: none; letter-spacing: 0; font-weight: 400;
+            font-size: 15px; color: #333; margin-bottom: 10px; padding: 14px 16px;
+        }
+        .choice:hover { border-color: #e2be5a; }
+        .choice:has(input:checked) { border-color: #e2be5a; background: #fbf7ea; }
+        .choice input { accent-color: #111; margin-top: 3px; width: 17px; height: 17px; flex-shrink: 0; }
+
+        .consent {
+            display: flex; align-items: flex-start; gap: 12px; font-size: 14px; line-height: 1.6;
+            color: #555; margin-bottom: 26px; cursor: pointer;
+        }
+        .consent input { accent-color: #111; margin-top: 4px; width: 17px; height: 17px; flex-shrink: 0; }
+
+        .kontakt-submit {
+            display: inline-block; background: #111; color: #fff; border: none; cursor: pointer;
+            padding: 15px 32px; border-radius: 16px; font-size: 12px; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 1.5px; transition: background 0.3s ease, color 0.3s ease;
+        }
+        .kontakt-submit:hover { background: #e2be5a; color: #111; }
+        .kontakt-submit:disabled { opacity: 0.5; cursor: wait; }
+
+        .kontakt-status {
+            margin-top: 20px; padding: 14px 18px; border-radius: 16px; font-size: 14px;
+            line-height: 1.6; display: none;
+        }
+        .kontakt-status.show { display: block; }
+        .kontakt-status.ok { background: #eaf7ea; color: #256029; border: 1px solid #b7e0b7; }
+        .kontakt-status.fehler { background: #fdf0ee; color: #a5382a; border: 1px solid #f0c4bd; }
+
+        @media (max-width: 600px) {
+            .kontakt-wrapper { padding: 110px 5% 70px; }
+            .kontakt-wrapper h1 { font-size: 28px; }
+            .kontakt-card { padding: 26px 20px 24px; }
+            .kontakt-submit { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <main class="kontakt-wrapper">
+        <div class="section-eyebrow">Wir sind für dich da</div>
+        <h1>Kontakt &amp; Gebet</h1>
+        <p class="kontakt-intro">
+            Schreib uns eine Nachricht oder teile uns ein Gebetsanliegen mit.
+            Wir melden uns und beten gern für dich.
+        </p>
+
+        <div class="kontakt-tabs" role="tablist">
+            <button type="button" class="kontakt-tab active" data-tab="kontakt" role="tab">Kontakt</button>
+            <button type="button" class="kontakt-tab" data-tab="gebet" role="tab">Gebetsanliegen</button>
+        </div>
+
+        <div class="kontakt-card">
+
+            <!-- KONTAKT -->
+            <form class="kontakt-form active" id="form-kontakt" data-typ="kontakt" novalidate>
+                <h2>Schreib uns</h2>
+                <p class="kontakt-hint">Fragen, Anregungen oder einfach Hallo sagen – wir freuen uns auf deine Nachricht.</p>
+                <p class="pflicht-hinweis"><span>*</span> Pflichtfeld – ohne diese Angabe können wir deine Nachricht nicht abschicken.</p>
+
+                <div class="field">
+                    <label for="k-name">Dein Name *</label>
+                    <input type="text" id="k-name" name="name" autocomplete="name" placeholder="Vor- und Nachname" required>
+                </div>
+                <div class="field">
+                    <label for="k-mail">E-Mail * <small>(für unsere Antwort)</small></label>
+                    <input type="email" id="k-mail" name="email" autocomplete="email" placeholder="name@beispiel.de" required>
+                </div>
+                <div class="field">
+                    <label for="k-text">Deine Nachricht *</label>
+                    <textarea id="k-text" name="nachricht" placeholder="Wie können wir dir helfen?" required></textarea>
+                </div>
+
+                <label class="consent">
+                    <input type="checkbox" name="einwilligung" required>
+                    <span>Ich bin einverstanden, dass meine Angaben zur Beantwortung meiner Anfrage verwendet werden. *</span>
+                </label>
+
+                <button type="submit" class="kontakt-submit">Nachricht senden</button>
+                <div class="kontakt-status" role="status"></div>
+            </form>
+
+            <!-- GEBET -->
+            <form class="kontakt-form" id="form-gebet" data-typ="gebet" novalidate>
+                <h2>Wofür dürfen wir beten?</h2>
+                <p class="kontakt-hint">Du entscheidest, wer dein Anliegen erfährt. Du kannst es auch ganz ohne Namen schicken.</p>
+                <p class="pflicht-hinweis"><span>*</span> Pflichtfeld – ohne diese Angabe können wir deine Nachricht nicht abschicken.</p>
+
+                <div class="field">
+                    <label for="g-name">Dein Name <small>(gern auch leer lassen)</small></label>
+                    <input type="text" id="g-name" name="name" autocomplete="name" placeholder="Optional">
+                </div>
+                <div class="field">
+                    <label for="g-text">Dein Gebetsanliegen *</label>
+                    <textarea id="g-text" name="nachricht" placeholder="Wofür dürfen wir beten?" required></textarea>
+                </div>
+
+                <fieldset class="field">
+                    <legend>Wie sollen wir damit umgehen?</legend>
+                    <label class="choice">
+                        <input type="radio" name="umgang" value="nur_team" checked>
+                        <span>Nur das Gebetsteam darf es wissen</span>
+                    </label>
+                    <label class="choice">
+                        <input type="radio" name="umgang" value="gottesdienst">
+                        <span>Darf im Gottesdienst ohne Namen genannt werden</span>
+                    </label>
+                </fieldset>
+
+                <div class="field">
+                    <label for="g-mail">E-Mail für eine Rückmeldung <small>(optional)</small></label>
+                    <input type="email" id="g-mail" name="email" autocomplete="email" placeholder="name@beispiel.de">
+                </div>
+
+                <label class="consent">
+                    <input type="checkbox" name="einwilligung" required>
+                    <span>Ich bin einverstanden, dass meine Angaben für das Gebet verwendet werden. *</span>
+                </label>
+
+                <button type="submit" class="kontakt-submit">Gebetsanliegen senden</button>
+                <div class="kontakt-status" role="status"></div>
+            </form>
+
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+
+    <script>
+        // Tabs: ?tab=gebet in der Adresse öffnet direkt das Gebetsformular
+        const tabs = document.querySelectorAll(".kontakt-tab");
+        const forms = document.querySelectorAll(".kontakt-form");
+
+        function zeigeTab(name) {
+            tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+            forms.forEach(f => f.classList.toggle("active", f.dataset.typ === name));
+        }
+        tabs.forEach(t => t.addEventListener("click", () => zeigeTab(t.dataset.tab)));
+        if (new URLSearchParams(location.search).get("tab") === "gebet") zeigeTab("gebet");
+
+        // Senden: wird im nächsten Schritt an Supabase angebunden (window.kontaktSenden)
+        forms.forEach(form => {
+            form.addEventListener("submit", async e => {
+                e.preventDefault();
+                const status = form.querySelector(".kontakt-status");
+                const btn = form.querySelector(".kontakt-submit");
+                const zeige = (text, art) => {
+                    status.textContent = text;
+                    status.className = "kontakt-status show " + art;
+                };
+
+                const d = Object.fromEntries(new FormData(form));
+                const typ = form.dataset.typ;
+                const pflicht = typ === "kontakt" ? (d.name && d.email && d.nachricht) : d.nachricht;
+                if (!pflicht) return zeige("Bitte fülle die Pflichtfelder aus.", "fehler");
+                if (!d.einwilligung) return zeige("Bitte stimme der Verwendung deiner Angaben zu.", "fehler");
+
+                btn.disabled = true;
+                try {
+                    if (typeof window.kontaktSenden !== "function") throw new Error("nicht angebunden");
+                    await window.kontaktSenden(typ, d);
+                    form.reset();
+                    zeige(typ === "gebet"
+                        ? "Danke! Dein Gebetsanliegen ist bei uns angekommen."
+                        : "Danke für deine Nachricht! Wir melden uns bei dir.", "ok");
+                } catch (err) {
+                    console.warn(err);
+                    zeige("Das Formular ist gerade nicht erreichbar. Sprich uns bitte nach dem Gottesdienst an.", "fehler");
+                } finally {
+                    btn.disabled = false;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

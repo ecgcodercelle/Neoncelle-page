@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Streams verwalten — Ecclesia Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #f4f4f4; }
+        .box { background: #fff; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+        .login-box { width: 100%; max-width: 380px; margin: 100px auto; padding: 40px 34px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+        .login-box h1 { font-size: 20px; margin-bottom: 6px; }
+        .login-box p { font-size: 13px; color: #888; margin-bottom: 20px; }
+        .login-box input { width: 100%; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #ddd; border-radius: 16px; font-size: 14px; }
+        .btn { background: #111; color: #fff; border: none; border-radius: 16px; padding: 12px 22px; text-transform: uppercase;
+            letter-spacing: 1px; font-weight: bold; font-size: 12px; cursor: pointer; transition: background .25s, color .25s; }
+        .btn:hover { background: #e2be5a; color: #111; }
+        .btn.hell { background: #f4f0e4; color: #b8973e; }
+        .btn.hell:hover { background: #e2be5a; color: #111; }
+        .login-box .btn { width: 100%; }
+        .fehler { color: #c0392b; font-size: 13px; margin-bottom: 12px; line-height: 1.5; word-break: break-word; }
+        .fehler code { background: #fdf0ee; padding: 2px 5px; border-radius: 6px; font-size: 12px; }
+
+        #panel { display: none; max-width: 1000px; margin: 0 auto; padding: 40px 20px 100px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; flex-wrap: wrap; }
+        .topbar h1 { font-size: 24px; }
+        .topbar button.link { font-size: 13px; color: #b8973e; font-weight: bold; cursor: pointer; background: none; border: none; }
+        .intro { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 24px; max-width: 720px; }
+        .grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+        .card { padding: 26px; }
+        .card h2 { font-size: 18px; margin-bottom: 4px; }
+
+        .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .head h2 { flex: 1; text-align: center; font-size: 20px; }
+        .nav { width: 42px; height: 42px; border-radius: 16px; border: 1px solid #ddd; background: #fff; font-size: 18px; cursor: pointer; }
+        .nav:hover { background: #111; color: #fff; }
+
+        .wt, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        .wt div { text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #b8973e; padding-bottom: 8px; }
+        .day { min-width: 0; overflow: hidden; aspect-ratio: 1/1; border: 1px solid #eee; border-radius: 14px; background: #fff; cursor: pointer; padding: 6px 2px;
+            display: flex; flex-direction: column; align-items: center; font-size: 15px; transition: border-color .2s, background .2s; }
+        .day:hover { border-color: #e2be5a; }
+        .day.out { color: #bbb; background: #fafafa; }
+        .day.so { background: #fbf7ea; border-color: #eadba3; }
+        .day small { font-size: 9px; line-height: 1.2; margin-top: 3px; font-weight: bold; text-align: center; }
+        .day.stream { background: #e2be5a; border-color: #e2be5a; color: #111; }
+        .day.ausfall { background: #fdf0ee; border-color: #e8b3ab; color: #a5382a; }
+        .day.ausfall b { text-decoration: line-through; font-weight: 400; }
+        .day.heute b { box-shadow: 0 0 0 2px #111; border-radius: 50%; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+        .day.sel { outline: 3px solid #111; outline-offset: 1px; }
+        .legende { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: 12px; color: #777; }
+        .legende span { display: inline-flex; align-items: center; gap: 6px; }
+        .legende i { width: 14px; height: 14px; border-radius: 5px; display: inline-block; border: 1px solid #ddd; }
+
+        .f { margin-bottom: 14px; }
+        .f label { display: block; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #b8973e; margin-bottom: 6px; }
+        .f select, .f input, .f textarea { width: 100%; padding: 11px 13px; border: 1px solid #ddd; border-radius: 16px; font-size: 14px; background: #fff; }
+        .f input:focus, .f select:focus, .f textarea:focus { outline: none; border-color: #e2be5a; box-shadow: 0 0 0 3px rgba(226,190,90,.18); }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .hint { font-size: 13px; color: #888; line-height: 1.5; margin-bottom: 16px; }
+        .meldung { padding: 12px 16px; border-radius: 16px; font-size: 14px; margin-bottom: 14px; display: none; }
+        .meldung.ok { display: block; background: #eaf7ea; color: #256029; border: 1px solid #b7e0b7; }
+        .meldung.err { display: block; background: #fdf0ee; color: #a5382a; border: 1px solid #f0c4bd; }
+        @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 500px) { .card { padding: 16px 12px; } .day { font-size: 13px; } .day small { font-size: 8px; } }
+
+        .tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+        .tabs a { padding: 10px 20px; border-radius: 16px; background: #fff; color: #111; text-decoration: none; font-size: 12px;
+            font-weight: bold; letter-spacing: 1px; text-transform: uppercase; border: 1px solid #e4e4e4; transition: background .25s, color .25s; }
+        .tabs a:hover { background: #e2be5a; border-color: #e2be5a; }
+        .tabs a.aktiv { background: #111; color: #fff; border-color: #111; }
+        .tabs a.aktiv:hover { color: #e2be5a; }
+    </style>
+</head>
+<body>
+
+    <div class="box login-box" id="login">
+        <h1>Streams verwalten</h1>
+        <p>Melde dich mit deinem Admin-Konto an.</p>
+        <div class="fehler" id="login-fehler"></div>
+        <form id="login-form">
+            <input type="email" id="mail" placeholder="E-Mail" autocomplete="username" required>
+            <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" required>
+            <button class="btn" type="submit">Anmelden</button>
+        </form>
+    </div>
+
+    <div id="panel">
+        <div class="topbar">
+            <h1>Admin</h1>
+            <button class="link" id="logout">Abmelden</button>
+        </div>
+        <nav class="tabs">
+            <a href="admin.html">Startseite-Inhalte</a>
+            <a href="admin-streams.html" class="aktiv">Streams</a>
+            <a href="admin-teamseite.html">Team</a>
+            <a href="admin-reihen.html">Predigtreihen</a>
+            <a href="admin-uebersetzung.html">Übersetzung</a>
+            <a href="admin-editor.html">Website bearbeiten</a>
+        </nav>
+        <p class="intro">
+            Normalerweise läuft der Livestream <b>sonntags 9:30–13:00 Uhr</b> (gelb umrandete Sonntage). Klicke einen Tag an,
+            um einen <b>zusätzlichen Stream</b> (z. B. Weihnachten) einzutragen oder einen Tag als <b>Ausfall</b> zu markieren.
+            Die Website zeigt das „Live"-Banner nur in diesen Zeiten.
+        </p>
+
+        <div class="grid">
+            <div class="box card">
+                <div class="head">
+                    <button class="nav" id="prev" aria-label="Vorheriger Monat">‹</button>
+                    <h2 id="titel"></h2>
+                    <button class="nav" id="next" aria-label="Nächster Monat">›</button>
+                </div>
+                <div class="wt"><div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div></div>
+                <div class="days" id="days"></div>
+                <div class="legende">
+                    <span><i style="background:#fbf7ea;border-color:#eadba3"></i>Sonntag (Standard)</span>
+                    <span><i style="background:#e2be5a"></i>Zusätzlicher Stream</span>
+                    <span><i style="background:#fdf0ee;border-color:#e8b3ab"></i>Kein Stream</span>
+                </div>
+            </div>
+
+            <div class="box card">
+                <h2 id="tag-titel">Tag auswählen</h2>
+                <p class="hint" id="tag-hint">Klicke links auf einen Tag.</p>
+                <div class="meldung" id="meldung"></div>
+                <form id="form" style="display:none">
+                    <div class="f"><label for="art">Was passiert an diesem Tag?</label>
+                        <select id="art">
+                            <option value="standard">Standard (nichts eintragen)</option>
+                            <option value="stream">Stream mit Zeit / Titel / Banner-Text</option>
+                            <option value="ausfall">Kein Stream (Ausfall)</option>
+                        </select></div>
+                    <div class="row2" id="zeiten">
+                        <div class="f"><label for="von">Von</label><input type="time" id="von" value="09:30"></div>
+                        <div class="f"><label for="bis">Bis</label><input type="time" id="bis" value="13:00"></div>
+                    </div>
+                    <div class="f"><label for="titel">Titel <small>(erscheint im Banner, z. B. Heiligabend-Gottesdienst)</small></label><input type="text" id="titel" maxlength="80" placeholder="z. B. Heiligabend-Gottesdienst"></div>
+                    <div class="f"><label for="banner">Banner-Text <small>(ersetzt die Zeile mit Zeit &amp; Adresse, leer = automatisch)</small></label><input type="text" id="banner" maxlength="140" placeholder="z. B. Mit Krippenspiel · Königsberger Str. 47, Celle"></div>
+                    <div class="f"><label for="notiz">Notiz <small>(nur für dich)</small></label><input type="text" id="notiz" placeholder="z. B. Heiligabend-Gottesdienst"></div>
+                    <button class="btn" type="submit" id="speichern">Speichern</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script>
+        const MONATE = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+        const WTAGE = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+        const $ = id => document.getElementById(id);
+        const ymd = d => d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+        const parse = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+        const heute = new Date(); heute.setHours(0,0,0,0);
+
+        let eintraege = {};              // datum -> {art, von_zeit, bis_zeit, notiz}
+        let monat = new Date(heute.getFullYear(), heute.getMonth(), 1);
+        let gewaehlt = null;
+
+        function meldung(t, art) { const m = $("meldung"); m.textContent = t; m.className = "meldung " + art; if (art === "ok") setTimeout(() => m.className = "meldung", 3000); }
+
+        // ---- Login ----
+        $("login-form").addEventListener("submit", async e => {
+            e.preventDefault();
+            $("login-fehler").textContent = "Prüfe …";
+            if (!sb) { $("login-fehler").textContent = "Keine Verbindung zu Supabase."; return; }
+            const { data, error } = await sb.auth.signInWithPassword({ email: $("mail").value.trim(), password: $("pw").value });
+            if (error) {
+                const m = (error.message || "").toLowerCase();
+                $("login-fehler").textContent =
+                    m.includes("invalid login") ? "E-Mail oder Passwort falsch (oder das Konto existiert in diesem Supabase-Projekt nicht)." :
+                    m.includes("not confirmed") ? "Die E-Mail ist noch nicht bestätigt. In Supabase: Authentication → Users → Konto anklicken → Confirm user." :
+                    "Fehler: " + error.message;
+                return;
+            }
+            await pruefeRecht(data.user);
+        });
+        async function pruefeRecht(user) {
+            const { data } = await sb.from("kalender_admins").select("user_id").eq("user_id", user.id).maybeSingle();
+            if (!data) {
+                await sb.auth.signOut();
+                $("login").style.display = "block"; $("panel").style.display = "none";
+                $("login-fehler").innerHTML = "Dieses Konto ist noch nicht freigeschaltet. Führe in Supabase aus:<br><code>insert into kalender_admins (user_id) values ('" + esc(user.id) + "');</code>";
+                return;
+            }
+            $("login").style.display = "none"; $("panel").style.display = "block";
+            await laden();
+        }
+        $("logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
+        if (sb) sb.auth.getSession().then(({ data }) => { if (data.session) pruefeRecht(data.session.user); });
+
+        // ---- Daten ----
+        async function laden() {
+            const von = new Date(heute); von.setDate(von.getDate() - 60);
+            const { data, error } = await sb.from("stream_tage").select("*").gte("datum", ymd(von));
+            if (error) { meldung("Fehler beim Laden: " + error.message, "err"); return; }
+            eintraege = {}; (data || []).forEach(t => { eintraege[t.datum] = t; });
+            zeichne();
+        }
+
+        function zeichne() {
+            $("titel").textContent = MONATE[monat.getMonth()] + " " + monat.getFullYear();
+            const start = new Date(monat.getFullYear(), monat.getMonth(), 1 - ((monat.getDay() + 6) % 7));
+            let html = "";
+            for (let i = 0; i < 42; i++) {
+                const d = new Date(start); d.setDate(start.getDate() + i);
+                const k = ymd(d), e = eintraege[k];
+                const cls = ["day"];
+                if (d.getMonth() !== monat.getMonth()) cls.push("out");
+                if (d.getDay() === 0) cls.push("so");
+                if (e) cls.push(e.art);
+                if (k === ymd(heute)) cls.push("heute");
+                if (k === gewaehlt) cls.push("sel");
+                const label = e ? (e.art === "stream" ? (e.von_zeit || "").slice(0,5) + "–" + (e.bis_zeit || "").slice(0,5) : "Ausfall")
+                                : (d.getDay() === 0 ? "9:30" : "");
+                html += `<button class="${cls.join(" ")}" data-d="${k}"><b>${d.getDate()}</b>${label ? `<small>${esc(label)}</small>` : ""}</button>`;
+            }
+            $("days").innerHTML = html;
+            $("days").querySelectorAll(".day").forEach(b => b.addEventListener("click", () => waehle(b.dataset.d)));
+        }
+
+        function waehle(k) {
+            gewaehlt = k;
+            const d = parse(k), e = eintraege[k];
+            $("tag-titel").textContent = WTAGE[d.getDay()] + ", " + d.getDate() + ". " + MONATE[d.getMonth()] + " " + d.getFullYear();
+            $("tag-hint").textContent = d.getDay() === 0 ? "Sonntag: Standardmäßig läuft der Stream von 9:30 bis 13:00 Uhr." : "Normalerweise ist an diesem Tag kein Stream.";
+            $("form").style.display = "block";
+            $("art").value = e ? e.art : "standard";
+            $("von").value = (e && e.von_zeit ? e.von_zeit.slice(0,5) : "09:30");
+            $("bis").value = (e && e.bis_zeit ? e.bis_zeit.slice(0,5) : "13:00");
+            $("notiz").value = (e && e.notiz) || "";
+            $("titel").value = (e && e.titel) || "";
+            $("banner").value = (e && e.banner_text) || "";
+            zeigeZeiten(); zeichne();
+        }
+        function zeigeZeiten() {
+            const s = $("art").value === "stream";
+            $("zeiten").style.display = s ? "grid" : "none";
+            $("titel").closest(".f").style.display = s ? "" : "none";
+            $("banner").closest(".f").style.display = s ? "" : "none";
+        }
+        $("art").addEventListener("change", zeigeZeiten);
+
+        $("prev").addEventListener("click", () => { monat = new Date(monat.getFullYear(), monat.getMonth() - 1, 1); zeichne(); });
+        $("next").addEventListener("click", () => { monat = new Date(monat.getFullYear(), monat.getMonth() + 1, 1); zeichne(); });
+
+        $("form").addEventListener("submit", async e => {
+            e.preventDefault();
+            if (!gewaehlt) return;
+            const art = $("art").value;
+            $("speichern").disabled = true;
+            let res;
+            if (art === "standard") {
+                res = await sb.from("stream_tage").delete().eq("datum", gewaehlt);
+            } else {
+                if (art === "stream" && (!$("von").value || !$("bis").value || $("bis").value <= $("von").value)) {
+                    $("speichern").disabled = false;
+                    return meldung("Bitte gültige Zeiten eintragen (Ende nach Beginn).", "err");
+                }
+                res = await sb.from("stream_tage").upsert({
+                    datum: gewaehlt, art,
+                    von_zeit: art === "stream" ? $("von").value : null,
+                    bis_zeit: art === "stream" ? $("bis").value : null,
+                    notiz: $("notiz").value.trim() || null,
+                    titel: art === "stream" ? ($("titel").value.trim() || null) : null,
+                    banner_text: art === "stream" ? ($("banner").value.trim() || null) : null
+                }, { onConflict: "datum" });
+            }
+            $("speichern").disabled = false;
+            if (res.error) return meldung("Speichern fehlgeschlagen: " + res.error.message, "err");
+            meldung("Gespeichert!", "ok");
+            await laden();
+        });
+    </script>
+</body>
+</html>

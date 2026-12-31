@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Predigten — Ecclesia Church Celle</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+
+    <!-- MEDIATHEK -->
+    <main class="media-wrapper">
+
+        <div class="section-eyebrow">Predigt</div>
+
+        <h1>Predigten</h1>
+
+        <p class="media-intro">
+            Hier findest du alle Predigten und Videos unserer Gottesdienste.
+        </p>
+
+
+        <!-- SUCHE -->
+        <div class="mediathek-tools">
+            <div class="video-search">
+                <input
+                    type="search"
+                    id="video-search"
+                    placeholder="Videos durchsuchen..."
+                    autocomplete="off"
+                    aria-label="Videos durchsuchen"
+                >
+            </div>
+        </div>
+
+
+        <!-- PREDIGTREIHEN (nur sichtbar, wenn im Admin Reihen angelegt sind) -->
+        <div class="mediathek-series-filters" id="series-filters" hidden>
+            <div class="series-filter-heading">Predigtreihen</div>
+            <div class="series-filter-buttons" id="series-buttons"></div>
+        </div>
+
+
+        <!-- STATUS -->
+        <div id="media-status" class="media-status">
+            Lade Videos vom YouTube-Kanal…
+        </div>
+
+
+        <!-- VIDEOS -->
+        <div class="video-grid" id="video-grid"></div>
+
+        <button type="button" id="load-more-videos" hidden>Mehr Videos laden</button>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+
+    <!-- MEDIATHEK JAVASCRIPT -->
+    <script src="js/mediathek.js"></script>
+
+</body>
+
+</html>

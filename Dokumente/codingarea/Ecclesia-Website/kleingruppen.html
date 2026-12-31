@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kleingruppen finden — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .churchtools-wrapper { padding: 140px 6% 100px; max-width: 1100px; margin: 0 auto; }
+        .churchtools-wrapper .section-eyebrow { text-align: center; }
+        .churchtools-wrapper h1 { font-size: 34px; text-align: center; margin-bottom: 10px; }
+        .churchtools-wrapper .intro-text { text-align: center; max-width: 600px; margin: 0 auto 40px; font-family: 'Open Sans', sans-serif; color: #555; line-height: 1.7; }
+        .ct-fallback { text-align: center; background: #fff; border-radius: 16px; padding: 50px 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+        .ct-fallback h2 { font-size: 24px; margin-bottom: 10px; }
+        .ct-fallback p { font-family: Arial, sans-serif; color: #555; margin-bottom: 20px; }
+        .churchtools-embed { width: 100%; min-height: 900px; border: none; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <main class="churchtools-wrapper">
+        <div class="section-eyebrow">Gemeinschaft</div>
+        <h1>Finde deine Kleingruppe</h1>
+        <p class="intro-text">Ob Alter, Wohnort oder Interesse — hier findest du eine Kleingruppe, die zu dir passt. </p>
+        <iframe id="ct-embed" class="churchtools-embed" title="ChurchTools Kleingruppenfinder" loading="lazy" hidden></iframe>
+        <div id="ct-fallback" class="ct-fallback" hidden>
+            <h2>Wir finden eine Gruppe für dich</h2>
+            <p>Schreib uns kurz, was dich interessiert – wir melden uns mit passenden Kleingruppen bei dir.</p>
+            <a href="kontakt.html" class="text-cta">Kontakt aufnehmen</a>
+        </div>
+    </main>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+    <script src="js/config.js"></script>
+    <script>
+        (function () {
+            var url = (window.ECC_CONFIG || {}).churchtoolsUrl;
+            if (url) { var f = document.getElementById("ct-embed"); f.src = url; f.hidden = false; }
+            else { document.getElementById("ct-fallback").hidden = false; }
+        })();
+    </script>
+</body>
+</html>

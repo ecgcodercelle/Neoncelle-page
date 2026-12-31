@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinder &amp; Familien — Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* HERO BANNER OBEN */
+        .about-hero {
+            position: relative;
+            margin-top: 60px;
+            height: 340px;
+            overflow: hidden;
+        }
+        .about-hero img { width: 100%; height: 100%; object-fit: cover; }
+        .about-hero::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4);
+        }
+        .about-hero-text {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%;
+        }
+        .about-hero-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .about-hero-text h1 { font-size: 36px; margin: 0; }
+
+        /* TEXTBEREICHE */
+        .about-wrapper { padding: 80px 6%; max-width: 1100px; margin: 0 auto; }
+
+        .about-intro { max-width: 720px; margin: 0 auto 30px; text-align: center; }
+
+        .about-wrapper h2 { font-size: 26px; margin-bottom: 16px; color: #111; }
+
+        .about-wrapper p {
+            font-family: 'Open Sans', sans-serif;
+            font-size: 16px;
+            line-height: 1.8;
+            color: #444;
+            margin-bottom: 18px;
+        }
+
+        .about-wrapper a {
+            color: #b8973e;
+            font-weight: bold;
+            text-decoration: none;
+            border-bottom: 1px solid #e2be5a;
+        }
+        .about-wrapper a:hover { color: #e2be5a; }
+
+        .bible-quote {
+            font-style: italic;
+            color: #111;
+            border-left: 3px solid #e2be5a;
+            padding-left: 18px;
+            margin: 25px auto;
+            text-align: left;
+            max-width: 600px;
+        }
+
+        .about-block { padding: 70px 0; }
+        .about-block:nth-of-type(even) { background-color: #f9f9f9; }
+
+        /* SCHÖNER ABSCHLUSS-BANNER STATT SCHWARZER BOX */
+        .about-closing {
+            position: relative;
+            height: 280px;
+            overflow: hidden;
+            border-radius: 16px;
+            margin: 20px 0 0;
+        }
+        .about-closing img { width: 100%; height: 100%; object-fit: cover; }
+        .about-closing::after {
+            content: '';
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(0deg, rgba(17,17,17,0.75) 0%, rgba(17,17,17,0.25) 100%);
+        }
+        .about-closing-text {
+            position: absolute; bottom: 30px; left: 50%;
+            transform: translateX(-50%);
+            z-index: 5; text-align: center; color: #fff; width: 90%; max-width: 560px;
+        }
+        .about-closing-text .section-eyebrow { color: #e2be5a; text-align: center; }
+        .about-closing-text p {
+            color: #fff; font-size: 19px; font-weight: bold; margin: 0;
+            font-family: 'Open Sans', sans-serif;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <!-- HERO -->
+    <div class="about-hero">
+        <img src="images/unter_header.jpg" alt="Kindergottesdienst">
+        <div class="about-hero-text">
+            <div class="section-eyebrow">Gottesdienst</div>
+            <h1>Kinder &amp; Familien</h1>
+        </div>
+    </div>
+
+    <div class="about-wrapper">
+
+        <!-- INTRO -->
+        <div class="about-intro">
+            <p>
+                Kinder gehören fest zum Bild unserer Gemeinde. Daher ist uns auch eine altersgerechte Begleitung während des Gottesdienstes durch verschiedene Kindergottesdienstgruppen wichtig.
+            </p>
+        </div>
+
+        <!-- GOTTESDIENSTE: BILD + TEXT -->
+        <div class="about-block">
+            <div class="split-layout">
+                <div class="split-image">
+                    <img src="images/bild1.jpg" alt="Gottesdienst">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">bis 3 Jahre</div>
+                    <h2>Unsere Krabbelgruppe</h2>
+                    <p>
+                        Eltern, die ihre Säuglinge und Kleinkinder betreuen müssen, haben die Möglichkeit, 
+                        im an den Gemeinderaum angrenzenden Krabbelraum mit Tonübertragung und Sicht in den Gottesdienstraum, 
+                        die Veranstaltung zu verfolgen.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- WER WIR SIND: TEXT + BILD (gespiegelt) -->
+        <div class="about-block">
+            <div class="split-layout reverse">
+                <div class="split-image">
+                    <img src="images/bild2.jpg" alt="Wer wir sind">
+                </div>
+                <div class="split-text">
+                    <div class="section-eyebrow">Kinder ab dem Kindergarten</div>
+                    <h2>Unsere Kindergruppen</h2>
+                    <p>
+                        Unsere Kindergruppen finden parallel zum Gottesdienst statt, dabei starten sie gemeinsam mit den Erwachsenen. 
+                        Anschließend gehen diese in ihren Kindergottesdienst. Die Kinder beginnen mit einer gemeinsamen Zeit, einem Plenum.
+                         In diesem Plenum wird gesungen, und ein Kernthema anschaulich vermittelt. 
+                         Dann gehen die Kinder in ihre unterschiedlichen Altersgruppen, 
+                         in denen sie das Thema altersentsprechend aufarbeiten: die Kleinen eher spielerisch,
+                          bei den Großen wird das Ganze noch vertieft und ergänzt.
+                    </p>
+                    <p>
+                        Vorschule (ab 3 Jahre bis etwa 6 Jahre) <br>
+                        Kinderstunde (1. bis 4. Schulklasse)<br>
+                        Jungschar (5. bis 6. Schulklasse)
+                    </p>
+                    <p>
+                        Unser Ziel ist es, die Kinder durch die Themenreihen zu ermutigen, zu stärken, und ihre Freundschaft zu Gott zu vertiefen. 
+                        Gott zu ehren und zu achten und ihm zu vertrauen, ist die wichtigste Entscheidung, 
+                        damit das Leben gelingt und wir am Ziel ankommen. Statt Angst vor Gott zu haben, 
+                        möchten wir Respekt und Ehrfurcht vor dem Schöpfer dieser Welt entwickeln und seine Liebe verstehen und erfahren.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+
+    </div>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ecclesia Church Celle</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 1. NAVIGATION (HEADER) -->
+    <div id="site-header"></div>
+    <script src="js/include-header.js"></script>
+
+    <!-- 2. HERO SLIDER BEREICH -->
+    <div class="hero-section">
+        <div class="slider-track" id="js-slider-track">
+            <div class="slide"><img src="images/bild1.jpg" alt="Bild 1"></div>
+            <div class="slide"><img src="images/bild2.jpg" alt="Bild 2"></div>
+            <div class="slide"><img src="images/bild3.jpg" alt="Bild 3"></div>
+        </div>
+
+        <div class="hero-content">
+            <h1 id="js-hero-title">Na, neu hier?</h1>
+            <p id="js-hero-description">Schön, dass du da bist. Entdecke deine Möglichkeiten.</p>
+            <a href="na-neu-hier.html" class="cta-button" id="js-cta-button">Mehr erfahren</a>
+        </div>
+
+        <div class="bottom-nav-container">
+            <div class="nav-buttons">
+                <button class="nav-item" onclick="navigateAndSlide(0, 'na-neu-hier.html')"><span id="lbl-panel-0">Na, neu hier</span></button>
+                <button class="nav-item" onclick="navigateAndSlide(1, 'mediathek.html')"><span id="lbl-panel-1">Aktuelle Predigt</span></button>
+                <button class="nav-item" onclick="navigateAndSlide(2, 'ueber-uns.html')"><span id="lbl-panel-2">Unsere Visionen</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. WOCHENEVENT / KINDER & JUGENDLICHE / GOTTESDIENSTE & EVENTS NEBENEINANDER -->
+    <section class="content-section trio-wrapper">
+        <div class="trio-grid">
+
+            <!-- WOCHENEVENT (wird per JS aus localStorage befüllt) -->
+            <div class="trio-card" id="neu-hier">
+                <div class="trio-photo">
+                    <img src="images/bild2.jpg" alt="Wochenevent">
+                </div>
+                <div class="trio-body">
+                    <div class="section-eyebrow">Diese Woche<span class="week-tag" id="week-tag"></span></div>
+                    <h2 id="sec-about-title">Lädt...</h2>
+                    <p id="sec-about-text">Lädt...</p>
+                    <a href="#geben" class="text-cta">Mehr erfahren</a>
+                </div>
+            </div>
+
+            <!-- FREITAGS EVENTS (wird per JS aus localStorage befüllt) -->
+            <div class="trio-card" id="predigt">
+                <div class="trio-photo">
+                    <img src="images/bild1.jpg" alt="Kinder und Jugendliche">
+                </div>
+                <div class="trio-body">
+                    <div class="section-eyebrow">Jeden Freitag</div>
+                    <h2 id="sec-steps_title">Kinder &amp; Jugendliche</h2>
+                    <p id="sec-steps-text">Für Kinder und Jugendliche ist freitags etwas dabei.</p>
+                    <ul class="trio-mini-list" id="fe-list"></ul>
+                    <a href="#geben" class="text-cta">Alle Events</a>
+                </div>
+            </div>
+
+            <!-- GOTTESDIENST (wird per JS aus localStorage befüllt) -->
+            <div class="trio-card" id="visionen">
+                <div class="trio-photo">
+                    <img src="images/unter_header.jpg" alt="Gottesdienste und Events">
+                </div>
+                <div class="trio-body">
+                    <div class="section-eyebrow">Sonntags</div>
+                    <h2 id="sec-media-title">Gottesdienste &amp; Events</h2>
+                    <p id="sec-media-text">Mit Lobpreis, Predigt und Gemeinschaft für Groß und Klein.</p>
+                    <ul class="trio-mini-list" id="gd-list"></ul>
+                    <a href="#geben" class="text-cta">Anfahrt & Infos</a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- TEAM-BALKEN -->
+    <a href="team.html" class="team-balken">
+        <span class="team-balken-eyebrow">Unser Team</span>
+        <span class="team-balken-text">Lerne die Menschen hinter Ecclesia kennen</span>
+        <span class="team-balken-pfeil">→</span>
+    </a>
+
+    <!-- 4. KLEINGRUPPEN BANNER -->
+    <a href="kleingruppen.html" class="kleingruppen-banner">
+        <img src="images/unter_header.jpg" alt="Kleingruppen">
+        <div class="banner-text">
+            <div class="section-eyebrow">Gemeinschaft</div>
+            <h2>Finde deine Kleingruppe</h2>
+            <span class="banner-link">Jetzt Kleingruppe finden</span>
+        </div>
+    </a>
+
+    <script src="js/content-store.js"></script>
+    <script src="js/script.js"></script>
+        <!-- SPENDEN -->
+    <section class="geben-strip" id="geben">
+        <div class="geben-strip-inner">
+            <div class="geben-strip-top">
+                <h2>Das will ich unterstützen</h2>
+                <!-- PayPal: Link bei href eintragen und das Wort "hidden" entfernen -->
+                <a class="geben-paypal" href="https://www.paypal.com/donate/?cmd=_s-xclick&amp;hosted_button_id=577BMAXDATJS4" target="_blank" rel="noopener">Mit PayPal geben</a>
+            </div>
+            <div class="geben-bank">
+                <span class="geben-bank-label">Bankdaten</span>
+                <span class="geben-bank-iban" id="geben-iban">DE82 2695 1311 0168 1259 95</span>
+                <button type="button" class="geben-copy" id="geben-copy">IBAN kopieren</button>
+            </div>
+        </div>
+    </section>
+    <script>
+        document.getElementById("geben-copy").addEventListener("click", function () {
+            const btn = this, raw = document.getElementById("geben-iban").textContent.replace(/\s+/g, "");
+            const fertig = () => { btn.textContent = "Kopiert ✓"; setTimeout(() => btn.textContent = "IBAN kopieren", 2000); };
+            if (navigator.clipboard) navigator.clipboard.writeText(raw).then(fertig, () => {});
+            else { const t = document.createElement("textarea"); t.value = raw; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); fertig(); }
+        });
+    </script>
+
+    <div id="site-footer"></div>
+    <script src="js/include-footer.js"></script>
+</body>
+</html>

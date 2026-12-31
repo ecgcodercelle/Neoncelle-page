@@ -1,0 +1,330 @@
+```html
+<!DOCTYPE html>
+<html lang="de">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Video — Ecclesia Church Celle</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- =====================================================
+         HEADER
+         ===================================================== -->
+
+    <div id="site-header"></div>
+
+    <script src="js/include-header.js"></script>
+
+
+    <!-- =====================================================
+         VIDEO-SEITE
+         ===================================================== -->
+
+    <main class="video-page">
+
+        <!-- ZURÜCK -->
+        <div class="video-page-top">
+
+            <button
+                type="button"
+                id="video-back-button"
+                class="video-back-button"
+            >
+                ← ZURÜCK
+            </button>
+
+        </div>
+
+
+        <!-- TITEL -->
+        <div class="video-page-title">
+
+            <div class="section-eyebrow">
+                MEDIATHEK
+            </div>
+
+            <h1 id="video-title">
+                Video wird geladen…
+            </h1>
+
+            <div
+                id="video-date"
+                class="video-page-date"
+            ></div>
+
+        </div>
+
+
+        <!-- =================================================
+             INHALT
+             ================================================= -->
+
+        <div class="video-workspace">
+
+
+            <!-- =============================================
+                 LINKER BEREICH – NOTIZEN
+                 ============================================= -->
+
+            <section class="video-notes-panel">
+
+                <div class="video-panel-header">
+
+                    <div>
+                        <div class="video-panel-label">
+                            NOTIZEN
+                        </div>
+
+                        <h2>
+                            Meine Notizen
+                        </h2>
+                    </div>
+
+                </div>
+
+
+                <!-- TOOLBAR -->
+
+                <div class="notes-toolbar">
+
+                    <button
+                        type="button"
+                        data-command="bold"
+                        title="Fett"
+                    >
+                        <strong>B</strong>
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="italic"
+                        title="Kursiv"
+                    >
+                        <em>I</em>
+                    </button>
+
+                    <span class="toolbar-separator"></span>
+
+
+                    <button
+                        type="button"
+                        data-command="formatBlock"
+                        data-value="h2"
+                        title="Überschrift"
+                    >
+                        H
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="formatBlock"
+                        data-value="p"
+                        title="Normaler Text"
+                    >
+                        T
+                    </button>
+
+
+                    <span class="toolbar-separator"></span>
+
+
+                    <button
+                        type="button"
+                        data-command="insertUnorderedList"
+                        title="Aufzählung"
+                    >
+                        •
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="insertOrderedList"
+                        title="Nummerierte Liste"
+                    >
+                        1.
+                    </button>
+
+
+                    <span class="toolbar-separator"></span>
+
+
+                    <button
+                        type="button"
+                        data-command="justifyLeft"
+                        title="Links"
+                    >
+                        ≡
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="justifyCenter"
+                        title="Zentriert"
+                    >
+                        ≡
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="justifyRight"
+                        title="Rechts"
+                    >
+                        ≡
+                    </button>
+
+
+                    <span class="toolbar-separator"></span>
+
+
+                    <button
+                        type="button"
+                        id="font-smaller"
+                        title="Schrift kleiner"
+                    >
+                        A−
+                    </button>
+
+                    <button
+                        type="button"
+                        id="font-larger"
+                        title="Schrift größer"
+                    >
+                        A+
+                    </button>
+
+
+                    <span class="toolbar-separator"></span>
+
+
+                    <button
+                        type="button"
+                        data-command="undo"
+                        title="Rückgängig"
+                    >
+                        ↶
+                    </button>
+
+                    <button
+                        type="button"
+                        data-command="redo"
+                        title="Wiederholen"
+                    >
+                        ↷
+                    </button>
+
+                </div>
+
+
+                <!-- EDITOR -->
+
+                <div
+                    id="notes-editor"
+                    class="notes-editor"
+                    contenteditable="true"
+                    spellcheck="true"
+                    data-placeholder="Schreibe hier deine Notizen zur Predigt…"
+                ></div>
+
+
+                <!-- UNTERE LEISTE -->
+
+                <div class="notes-footer">
+
+                    <span id="notes-status">
+                        Automatisch gespeichert
+                    </span>
+
+                    <button
+                        type="button"
+                        id="download-notes"
+                        class="download-notes-button"
+                    >
+                        ↓ NOTIZEN HERUNTERLADEN
+                    </button>
+
+                </div>
+
+            </section>
+
+
+
+            <!-- =============================================
+                 RECHTER BEREICH – VIDEO
+                 ============================================= -->
+
+            <section class="video-player-panel">
+
+                <div class="video-panel-header">
+
+                    <div>
+                        <div class="video-panel-label">
+                            VIDEO
+                        </div>
+
+                        <h2>
+                            Predigt ansehen
+                        </h2>
+                    </div>
+
+                </div>
+
+
+                <div class="youtube-container">
+
+                    <iframe
+                        id="youtube-player"
+                        src=""
+                        title="YouTube Video"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowfullscreen
+                    ></iframe>
+
+                </div>
+
+
+                <div class="youtube-open">
+
+                    <a
+                        id="youtube-link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        VIDEO AUF YOUTUBE ÖFFNEN ↗
+                    </a>
+
+                </div>
+
+            </section>
+
+
+        </div>
+
+    </main>
+
+
+    <!-- =====================================================
+         FOOTER
+         ===================================================== -->
+
+    <div id="site-footer"></div>
+
+
+    <script src="js/include-footer.js"></script>
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+         ===================================================== -->
+
+    <script src="js/video.js"></script>
+
+</body>
+
+</html>

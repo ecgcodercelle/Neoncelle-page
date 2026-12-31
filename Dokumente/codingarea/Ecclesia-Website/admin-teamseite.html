@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Team verwalten — Ecclesia Celle</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background: #f4f4f4; }
+        .box { background: #fff; border-radius: 16px; box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+        .login-box { width: 100%; max-width: 380px; margin: 100px auto; padding: 40px 34px; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+        .login-box h1 { font-size: 20px; margin-bottom: 6px; }
+        .login-box p { font-size: 13px; color: #888; margin-bottom: 20px; }
+        .login-box input { width: 100%; padding: 12px 14px; margin-bottom: 14px; border: 1px solid #ddd; border-radius: 16px; font-size: 14px; }
+        .btn { background: #111; color: #fff; border: none; border-radius: 16px; padding: 12px 22px; text-transform: uppercase;
+            letter-spacing: 1px; font-weight: bold; font-size: 12px; cursor: pointer; transition: background .25s, color .25s; }
+        .btn:hover { background: #e2be5a; color: #111; }
+        .btn.hell { background: #f4f0e4; color: #b8973e; }
+        .btn.hell:hover { background: #e2be5a; color: #111; }
+        .login-box .btn { width: 100%; }
+        .fehler { color: #c0392b; font-size: 13px; margin-bottom: 12px; line-height: 1.5; word-break: break-word; }
+        .fehler code { background: #fdf0ee; padding: 2px 5px; border-radius: 6px; font-size: 12px; }
+
+        #panel { display: none; max-width: 1000px; margin: 0 auto; padding: 40px 20px 100px; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 12px; flex-wrap: wrap; }
+        .topbar h1 { font-size: 24px; }
+        .topbar button.link { font-size: 13px; color: #b8973e; font-weight: bold; cursor: pointer; background: none; border: none; }
+        .intro { font-size: 14px; color: #666; line-height: 1.6; margin-bottom: 24px; max-width: 720px; }
+        .grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+        .card { padding: 26px; }
+        .card h2 { font-size: 18px; margin-bottom: 4px; }
+
+        .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+        .head h2 { flex: 1; text-align: center; font-size: 20px; }
+        .nav { width: 42px; height: 42px; border-radius: 16px; border: 1px solid #ddd; background: #fff; font-size: 18px; cursor: pointer; }
+        .nav:hover { background: #111; color: #fff; }
+
+        .wt, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        .wt div { text-align: center; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; color: #b8973e; padding-bottom: 8px; }
+        .day { min-width: 0; overflow: hidden; aspect-ratio: 1/1; border: 1px solid #eee; border-radius: 14px; background: #fff; cursor: pointer; padding: 6px 2px;
+            display: flex; flex-direction: column; align-items: center; font-size: 15px; transition: border-color .2s, background .2s; }
+        .day:hover { border-color: #e2be5a; }
+        .day.out { color: #bbb; background: #fafafa; }
+        .day.so { background: #fbf7ea; border-color: #eadba3; }
+        .day small { font-size: 9px; line-height: 1.2; margin-top: 3px; font-weight: bold; text-align: center; }
+        .day.stream { background: #e2be5a; border-color: #e2be5a; color: #111; }
+        .day.ausfall { background: #fdf0ee; border-color: #e8b3ab; color: #a5382a; }
+        .day.ausfall b { text-decoration: line-through; font-weight: 400; }
+        .day.heute b { box-shadow: 0 0 0 2px #111; border-radius: 50%; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+        .day.sel { outline: 3px solid #111; outline-offset: 1px; }
+        .legende { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: 12px; color: #777; }
+        .legende span { display: inline-flex; align-items: center; gap: 6px; }
+        .legende i { width: 14px; height: 14px; border-radius: 5px; display: inline-block; border: 1px solid #ddd; }
+
+        .f { margin-bottom: 14px; }
+        .f label { display: block; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; color: #b8973e; margin-bottom: 6px; }
+        .f select, .f input, .f textarea { width: 100%; padding: 11px 13px; border: 1px solid #ddd; border-radius: 16px; font-size: 14px; background: #fff; }
+        .f input:focus, .f select:focus, .f textarea:focus { outline: none; border-color: #e2be5a; box-shadow: 0 0 0 3px rgba(226,190,90,.18); }
+        .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .hint { font-size: 13px; color: #888; line-height: 1.5; margin-bottom: 16px; }
+        .meldung { padding: 12px 16px; border-radius: 16px; font-size: 14px; margin-bottom: 14px; display: none; }
+        .meldung.ok { display: block; background: #eaf7ea; color: #256029; border: 1px solid #b7e0b7; }
+        .meldung.err { display: block; background: #fdf0ee; color: #a5382a; border: 1px solid #f0c4bd; }
+        @media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+        @media (max-width: 500px) { .card { padding: 16px 12px; } .day { font-size: 13px; } .day small { font-size: 8px; } }
+
+        .tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+        .tabs a { padding: 10px 20px; border-radius: 16px; background: #fff; color: #111; text-decoration: none; font-size: 12px;
+            font-weight: bold; letter-spacing: 1px; text-transform: uppercase; border: 1px solid #e4e4e4; transition: background .25s, color .25s; }
+        .tabs a:hover { background: #e2be5a; border-color: #e2be5a; }
+        .tabs a.aktiv { background: #111; color: #fff; border-color: #111; }
+        .tabs a.aktiv:hover { color: #e2be5a; }
+    
+        .tabs { display: flex; gap: 8px; margin-bottom: 22px; flex-wrap: wrap; }
+        .tabs a { padding: 10px 20px; border-radius: 16px; background: #fff; color: #111; text-decoration: none; font-size: 12px;
+            font-weight: bold; letter-spacing: 1px; text-transform: uppercase; border: 1px solid #e4e4e4; transition: background .25s, color .25s; }
+        .tabs a:hover { background: #e2be5a; border-color: #e2be5a; }
+        .tabs a.aktiv { background: #111; color: #fff; border-color: #111; }
+        .tabs a.aktiv:hover { color: #e2be5a; }
+
+        .person { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 18px; padding: 18px 0; border-top: 1px solid #eee; }
+        .person:first-child { border-top: none; }
+        .foto { width: 120px; height: 150px; border-radius: 16px; background: #f4f0e4 center/cover no-repeat; display: flex; align-items: center; justify-content: center; color: #b8973e; font-weight: bold; font-size: 28px; cursor: pointer; position: relative; overflow: hidden; }
+        .foto small { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(17,17,17,.7); color: #fff; font-size: 10px; text-align: center; padding: 4px; letter-spacing: 1px; text-transform: uppercase; }
+        .aktionen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+        .aktionen .btn { padding: 10px 16px; }
+        .aktionen label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #555; text-transform: none; letter-spacing: 0; font-weight: 400; margin: 0; }
+        .aktionen label.chk input { width: auto; }
+        .mini { background: #fff; border: 1px solid #ddd; border-radius: 12px; width: 38px; height: 38px; cursor: pointer; font-size: 16px; }
+        .mini:hover { background: #111; color: #fff; }
+        .del { background: none; border: none; color: #c0392b; cursor: pointer; font-size: 13px; font-weight: bold; }
+        @media (max-width: 560px) { .person { grid-template-columns: minmax(0,1fr); } .foto { width: 100%; height: 220px; } }
+    </style>
+</head>
+<body>
+    <div class="box login-box" id="login">
+        <h1>Admin</h1>
+        <p>Melde dich mit deinem Admin-Konto an.</p>
+        <div class="fehler" id="login-fehler"></div>
+        <form id="login-form">
+            <input type="email" id="mail" placeholder="E-Mail" autocomplete="username" required>
+            <input type="password" id="pw" placeholder="Passwort" autocomplete="current-password" required>
+            <button class="btn" type="submit">Anmelden</button>
+        </form>
+    </div>
+
+    <div id="panel">
+        <div class="topbar"><h1>Admin</h1><button class="link" id="logout">Abmelden</button></div>
+        <nav class="tabs">
+            <a href="admin.html">Startseite-Inhalte</a>
+            <a href="admin-streams.html">Streams</a>
+            <a href="admin-teamseite.html" class="aktiv">Team</a>
+            <a href="admin-reihen.html">Predigtreihen</a>
+            <a href="admin-uebersetzung.html">Übersetzung</a>
+            <a href="admin-editor.html">Website bearbeiten</a>
+        </nav>
+        <p class="intro">
+            Hier pflegst du die Seite <b>„Unser Team"</b> (team.html): Person hinzufügen, Foto hochladen, Rolle und Kurztext eintragen und die Reihenfolge ändern.
+            Jede Person speicherst du einzeln. Der Haken „Anzeigen" blendet sie auf der Webseite ein oder aus.
+        </p>
+        <div class="meldung" id="meldung"></div>
+        <div class="box card" id="liste"></div>
+        <p style="margin-top:18px"><button class="btn" id="neu" type="button">+ Person hinzufügen</button></p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/admin-login.js"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        let team = [];
+        function meldung(t, art) { const m = $("meldung"); m.textContent = t; m.className = "meldung " + art; if (art === "ok") setTimeout(() => { if (m.textContent === t) m.className = "meldung"; }, 3000); }
+
+        window.onAdminReady = async function () { await laden(); };
+
+        async function laden() {
+            const { data, error } = await sb.from("team_mitglieder").select("*").order("sortierung").order("id");
+            if (error) { meldung("Tabelle nicht erreichbar (" + error.message + "). Wurde supabase/editor.sql ausgeführt?", "err"); return; }
+            team = data || [];
+            zeichne();
+        }
+
+        function initialen(n) { return (n || "?").split(/\s+/).map(w => w[0]).slice(0, 2).join("").toUpperCase(); }
+
+        function zeichne() {
+            $("liste").innerHTML = team.map((p, i) => `
+                <div class="person" data-i="${i}">
+                    <div class="foto" data-act="foto" style="${p.foto_url && sicherLink(p.foto_url) ? "background-image:url('" + esc(sicherLink(p.foto_url)) + "')" : ""}">
+                        ${p.foto_url ? "" : esc(initialen(p.name))}<small>Foto ändern</small>
+                    </div>
+                    <div>
+                        <div class="row2">
+                            <div class="f"><label>Name *</label><input type="text" class="p-name" maxlength="80" value="${esc(p.name)}"></div>
+                            <div class="f"><label>Rolle</label><input type="text" class="p-rolle" maxlength="80" placeholder="z. B. Pastor, Lobpreisleitung" value="${esc(p.rolle)}"></div>
+                        </div>
+                        <div class="f"><label>Kurztext</label><textarea class="p-text" rows="3" maxlength="500" placeholder="Ein, zwei Sätze zur Person">${esc(p.text)}</textarea></div>
+                        <div class="aktionen">
+                            <button class="btn" data-act="save" type="button">Speichern</button>
+                            <button class="mini" data-act="hoch" type="button" title="Nach oben" ${i === 0 ? "disabled" : ""}>↑</button>
+                            <button class="mini" data-act="runter" type="button" title="Nach unten" ${i === team.length - 1 ? "disabled" : ""}>↓</button>
+                            <label class="chk"><input type="checkbox" class="p-aktiv" ${p.aktiv ? "checked" : ""}> Anzeigen</label>
+                            <span style="flex:1"></span>
+                            <button class="del" data-act="del" type="button">Löschen</button>
+                        </div>
+                    </div>
+                </div>`).join("") || '<p class="hint">Noch niemand eingetragen. Füge unten die erste Person hinzu.</p>';
+        }
+
+        function lesen(div) {
+            const i = +div.dataset.i;
+            team[i].name = div.querySelector(".p-name").value.trim();
+            team[i].rolle = div.querySelector(".p-rolle").value.trim();
+            team[i].text = div.querySelector(".p-text").value.trim();
+            team[i].aktiv = div.querySelector(".p-aktiv").checked;
+            return team[i];
+        }
+
+        async function speichern(p) {
+            if (!p.name) { meldung("Bitte einen Namen eintragen.", "err"); return false; }
+            const row = { name: p.name, rolle: p.rolle || null, text: p.text || null, foto_url: p.foto_url || null, sortierung: p.sortierung, aktiv: p.aktiv };
+            let res;
+            if (p.id) res = await sb.from("team_mitglieder").update(row).eq("id", p.id).select().single();
+            else res = await sb.from("team_mitglieder").insert(row).select().single();
+            if (res.error) { meldung("Speichern fehlgeschlagen: " + res.error.message, "err"); return false; }
+            Object.assign(p, res.data);
+            return true;
+        }
+
+        function verkleinern(file) {
+            return new Promise(res => {
+                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return res(file);
+                const img = new Image(), url = URL.createObjectURL(file);
+                img.onload = () => {
+                    const f = Math.min(1, 1000 / Math.max(img.width, img.height));
+                    const c = document.createElement("canvas"); c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+                    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+                    c.toBlob(b => { URL.revokeObjectURL(url); res(b ? new File([b], "foto.jpg", { type: "image/jpeg" }) : file); }, "image/jpeg", 0.86);
+                };
+                img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+                img.src = url;
+            });
+        }
+
+        $("neu").addEventListener("click", () => {
+            const max = team.reduce((m, p) => Math.max(m, p.sortierung || 0), 0);
+            team.push({ id: null, name: "", rolle: "", text: "", foto_url: "", sortierung: max + 10, aktiv: true });
+            zeichne();
+            const last = $("liste").querySelector(".person:last-child .p-name"); if (last) last.focus();
+        });
+
+        $("liste").addEventListener("click", async e => {
+            const b = e.target.closest("[data-act]"); if (!b) return;
+            const div = b.closest(".person"); const i = +div.dataset.i;
+            const act = b.dataset.act;
+            // Eingaben der anderen Karten nicht verlieren
+            document.querySelectorAll(".person").forEach(lesen);
+            const p = team[i];
+
+            if (act === "save") { if (await speichern(p)) { meldung("Gespeichert.", "ok"); zeichne(); } }
+            else if (act === "del") {
+                if (!confirm("„" + (p.name || "Neue Person") + "“ wirklich löschen?")) return;
+                if (p.id) { const d = await sb.from("team_mitglieder").delete().eq("id", p.id); if (d.error) return meldung("Fehler: " + d.error.message, "err"); }
+                team.splice(i, 1); zeichne(); meldung("Gelöscht.", "ok");
+            }
+            else if (act === "hoch" || act === "runter") {
+                const j = act === "hoch" ? i - 1 : i + 1; const q = team[j]; if (!q) return;
+                [p.sortierung, q.sortierung] = [q.sortierung, p.sortierung];
+                if (p.sortierung === q.sortierung) q.sortierung += act === "hoch" ? 1 : -1;
+                [team[i], team[j]] = [team[j], team[i]];
+                const ok = [p, q].every(x => x.id);
+                if (ok) {
+                    const r1 = await sb.from("team_mitglieder").update({ sortierung: p.sortierung }).eq("id", p.id);
+                    const r2 = await sb.from("team_mitglieder").update({ sortierung: q.sortierung }).eq("id", q.id);
+                    if (r1.error || r2.error) meldung("Reihenfolge nicht gespeichert: " + (r1.error || r2.error).message, "err");
+                }
+                zeichne();
+            }
+            else if (act === "foto") {
+                const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+                inp.onchange = async () => {
+                    if (!inp.files[0]) return;
+                    meldung("Lade Foto hoch …", "ok");
+                    const f = await verkleinern(inp.files[0]);
+                    if (f.size > 5242880) return meldung("Foto ist größer als 5 MB.", "err");
+                    const ext = (f.type.split("/")[1] || "jpg").replace("jpeg", "jpg").replace("svg+xml", "svg");
+                    const path = "team/" + Date.now() + "." + ext;
+                    const up = await sb.storage.from("site-bilder").upload(path, f, { contentType: f.type });
+                    if (up.error) return meldung("Upload fehlgeschlagen: " + up.error.message, "err");
+                    p.foto_url = sb.storage.from("site-bilder").getPublicUrl(path).data.publicUrl;
+                    if (p.name && await speichern(p)) meldung("Foto gespeichert.", "ok");
+                    else meldung("Foto hochgeladen – mit „Speichern“ übernehmen (Name nötig).", "ok");
+                    zeichne();
+                };
+                inp.click();
+            }
+        });
+    </script>
+</body>
+</html>
