@@ -101,7 +101,9 @@
         if (!el || isSkipped(el)) return;
         if (r.art === "text") {
             const cur = norm(el.innerHTML);
-            if (cur === norm(r.orig) || cur === norm(sanitize(r.wert))) el.innerHTML = sanitize(r.wert);
+            // auf Englisch kann der Originaltext schon übersetzt sein
+            const origEn = window.__i18nTr ? norm(window.__i18nTr(norm(r.orig))) : null;
+            if (cur === norm(r.orig) || cur === origEn || cur === norm(sanitize(r.wert))) el.innerHTML = sanitize(r.wert);
         } else if (r.art === "bild") {
             if (el.tagName !== "IMG") return;
             const u = safeUrl(r.wert); if (!u) return;
