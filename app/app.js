@@ -177,6 +177,56 @@ function terminZeile(t) {
     el('div', {}, el('b', {}, t.title), el('small', {}, zeit), t.link && el('small', {}, 'Mit Anmeldung')));
 }
 
+// ---------- Verschiebbare Glas-Blase ----------
+// Legt eine Blase hinter die Knöpfe einer Leiste. Antippen geht wie bisher, Ziehen wählt beim Loslassen.
+function glasBlase(leiste, waehle) {
+  const knoepfe = () => [...leiste.querySelectorAll('button')].filter(b => !b.hidden);
+  const setze = i => leiste.style.setProperty('--platz', i);
+  let start = null, zieht = false, ziel = 0, ebenGezogen = false;
+  leiste.classList.add('schiebbar');
+  leiste.prepend(el('span', { class: 'blase', 'aria-hidden': 'true' }));
+
+  const ende = gewaehlt => {
+    if (zieht) {
+      ebenGezogen = true;
+      setTimeout(() => { ebenGezogen = false; }, 50);
+      leiste.classList.remove('zieht');
+      knoepfe().forEach(b => b.classList.remove('unter'));
+      if (gewaehlt) { setze(ziel); waehle(knoepfe()[ziel]); } else zeige();
+    }
+    start = null;
+    zieht = false;
+  };
+  leiste.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) start = e.clientX; });
+  leiste.addEventListener('pointermove', e => {
+    if (start === null || !e.isPrimary) return;
+    if (!zieht) {
+      if (Math.abs(e.clientX - start) < 8) return;
+      zieht = true;
+      leiste.setPointerCapture(e.pointerId);
+      leiste.classList.add('zieht');
+    }
+    const alle = knoepfe(), links = alle[0].getBoundingClientRect().left, breite = alle[0].offsetWidth;
+    const platz = Math.max(0, Math.min(alle.length - 1, (e.clientX - links) / breite - .5));
+    ziel = Math.round(platz);
+    setze(platz);
+    alle.forEach((b, i) => b.classList.toggle('unter', i === ziel));
+  });
+  leiste.addEventListener('pointerup', () => ende(true));
+  leiste.addEventListener('pointercancel', () => ende(false));
+  document.addEventListener('pointerup', () => { if (!zieht) start = null; });
+  // Der Klick direkt nach dem Ziehen zählt nicht
+  leiste.addEventListener('click', e => { if (ebenGezogen) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  function zeige() {
+    const alle = knoepfe();
+    leiste.style.setProperty('--anzahl', alle.length || 1);
+    setze(Math.max(0, alle.findIndex(b => b.getAttribute('aria-current') || b.getAttribute('aria-pressed') === 'true')));
+  }
+  zeige();
+  return zeige;
+}
+
 // ---------- Monatskalender ----------
 const kalender = { ansicht: 'monat', monat: heute().slice(0, 7), tag: null };
 const erster = t => t.date.slice(0, 10);
@@ -192,8 +242,16 @@ function blaettere(schritt) {
 }
 
 function termineInhalt(liste) {
-  const wahl = (wert, text) => el('button', { 'aria-pressed': String(kalender.ansicht === wert), onclick: () => { kalender.ansicht = wert; kalender.tag = null; zeichne(); } }, text);
+  const wahl = (wert, text) => el('button', { value: wert, 'aria-pressed': String(kalender.ansicht === wert), onclick: e => nimm(e.currentTarget) }, text);
+  const nimm = b => {
+    if (kalender.ansicht === b.value) return;
+    kalender.ansicht = b.value;
+    kalender.tag = null;
+    umschalter.style.setProperty('--platz', b.value === 'monat' ? 0 : 1);
+    setTimeout(() => { if (tab === 'termine') zeichne(); }, 220); // erst gleitet die Blase, dann wechselt der Inhalt
+  };
   const umschalter = el('div', { class: 'umschalter', role: 'group', 'aria-label': 'Ansicht' }, wahl('monat', 'Kalender'), wahl('liste', 'Liste'));
+  glasBlase(umschalter, nimm);
   return [umschalter, ...(kalender.ansicht === 'monat' ? monatsAnsicht(liste) : listenAnsicht(liste))];
 }
 
@@ -586,6 +644,7 @@ function wechsle(neu) {
   document.querySelectorAll('#tabs button').forEach(b => {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  zeigeBlase();
   scrollTo(0, 0);
   lade();
 }
@@ -619,6 +678,7 @@ $('#menue-knopf').onclick = () => {
   blatt.oncancel = null;
 };
 blatt.addEventListener('click', e => { if (e.target === blatt && blatt.classList.contains('klein')) blatt.close(); });
+const zeigeBlase = glasBlase($('#tabs'), b => { if (b.dataset.tab !== tab) wechsle(b.dataset.tab); });
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) wechsle(b.dataset.tab); };
 $('#neu').onclick = () => BEREICHE[tab].neu();
 

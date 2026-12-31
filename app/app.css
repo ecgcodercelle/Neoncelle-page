@@ -48,7 +48,7 @@ nav {
   background: var(--glas); -webkit-backdrop-filter: var(--unschaerfe); backdrop-filter: var(--unschaerfe); box-shadow: var(--glanz);
 }
 nav button { flex: 1; min-width: 0; min-height: 52px; padding: 4px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 12px; color: #dedede; border-radius: 28px; }
-nav button[aria-current] { color: var(--neon); font-weight: 700; background: rgba(255, 255, 255, .13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25); }
+nav button[aria-current] { color: var(--neon); font-weight: 700; }
 .neu {
   position: fixed; z-index: 3; right: max(18px, calc(50% - 302px)); bottom: calc(92px + env(safe-area-inset-bottom));
   width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(160deg, #eefb74, var(--neon) 55%); color: #000; display: grid; place-items: center;
@@ -135,7 +135,7 @@ h2:first-child { margin-top: 4px; }
 /* Monatskalender */
 .umschalter { display: flex; padding: 4px; margin-bottom: 14px; border-radius: 26px; background: var(--flaeche); border: 1px solid var(--linie); }
 .umschalter button { flex: 1; min-height: 44px; border-radius: 22px; font-weight: 600; color: #dedede; }
-.umschalter button[aria-pressed=true] { background: rgba(255, 255, 255, .2); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 10px rgba(0, 0, 0, .25); }
+.umschalter button[aria-pressed=true] { color: #fff; }
 .kalender { padding: 8px 8px 12px; border-radius: 30px; background: var(--flaeche); border: 1px solid var(--linie); box-shadow: var(--glanz); }
 .kal-kopf { display: flex; align-items: center; justify-content: space-between; }
 .kal-kopf b { font-size: 20px; }
@@ -154,6 +154,29 @@ h2:first-child { margin-top: 4px; }
 .kal-tag[aria-pressed=true] .punkte i { background: #000; }
 .kal-heute { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 18px; color: var(--neon); font-weight: 700; }
 .nichts { padding: 4px 4px 14px; color: var(--leise); }
+
+/* Verschiebbare Glas-Blase in Leisten */
+.schiebbar { --rand: 5px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+nav.schiebbar { touch-action: none; }
+.umschalter.schiebbar { position: relative; --rand: 4px; }
+.schiebbar button { position: relative; z-index: 1; transition: transform .2s, color .2s; }
+.blase {
+  position: absolute; top: var(--rand); bottom: var(--rand); left: var(--rand);
+  width: calc((100% - 2 * var(--rand)) / var(--anzahl, 1)); border-radius: 28px; pointer-events: none;
+  transform: translateX(calc(var(--platz, 0) * 100%));
+  background: linear-gradient(165deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .1) 55%, rgba(255, 255, 255, .18));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .1), 0 3px 12px rgba(0, 0, 0, .35);
+  transition: transform .42s cubic-bezier(.3, 1.35, .5, 1), box-shadow .2s, background .2s;
+}
+/* Beim Ziehen wird die Blase größer und klarer, wie eine Linse */
+.zieht .blase {
+  transform: translateX(calc(var(--platz, 0) * 100%)) scale(1.14, 1.2);
+  transition: transform .07s linear, box-shadow .2s, background .2s;
+  background: linear-gradient(165deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03) 50%, rgba(255, 255, 255, .16));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .8), inset 0 -1px 1px rgba(255, 255, 255, .35), inset 7px 0 14px -9px var(--neon), inset -7px 0 14px -9px var(--pink), 0 8px 24px rgba(0, 0, 0, .5);
+}
+.zieht button { color: #dedede !important; }
+.zieht button.unter { color: var(--neon) !important; transform: scale(1.12); }
 
 /* Weniger Transparenz (Einstellung im Handy) oder Browser ohne Glas-Effekt */
 @media (prefers-reduced-transparency: reduce) {
