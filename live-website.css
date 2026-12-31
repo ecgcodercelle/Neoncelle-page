@@ -1,4 +1,4 @@
-/* NEON CELLE — Live-Umfrage auf der Startseite (live-website.js) */
+/* NEON CELLE — Live-Umfrage auf der Website (live-website.js) */
 .live-knopf { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100% - 28px); padding: 12px 24px 12px 20px; border-radius: 34px; border: 2px solid #de5d93; background: #111; color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 30px rgba(0, 0, 0, .55); }
 .live-knopf[hidden] { display: none; }
 .live-knopf i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #de5d93; animation: live-puls 1.4s infinite; }

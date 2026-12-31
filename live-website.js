@@ -1,4 +1,4 @@
-// NEON CELLE — Live-Frage auf der Startseite: Knopf unten, solange im Admin eine Frage läuft (Logik: handy/live.js)
+// NEON CELLE — Live-Frage auf allen öffentlichen Seiten: Knopf unten, solange im Admin eine Frage läuft (Logik: handy/live.js)
 (function () {
     if (!sb || new URLSearchParams(location.search).get('edit') === '1') return; // nicht im Website-Editor
     const halter = document.createElement('div');

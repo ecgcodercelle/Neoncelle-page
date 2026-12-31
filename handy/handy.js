@@ -577,7 +577,7 @@
   if (location.hash === '#live') liveOeffnen();
   addEventListener('hashchange', () => { if (location.hash === '#live' && !liveBlatt.open) liveOeffnen(); });
   // Solange die Startseite offen ist, jede halbe Minute nach einer Live-Frage sehen
-  setInterval(() => { if (!document.hidden && aktiv === 'start' && !liveBlatt.open) standLaden(); }, 30000);
+  setInterval(() => { if (!document.hidden && !liveBlatt.open) standLaden(); }, 30000);
   // Wer die App nach einer Weile wieder öffnet, sieht frische Daten
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zuletzt > 5 * 60e3) allesLaden(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
