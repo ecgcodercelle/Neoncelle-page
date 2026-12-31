@@ -78,3 +78,11 @@ fieldset.frage { border: 0; min-width: 0; }
 .antwort input { width: 24px; height: 24px; flex: none; accent-color: var(--neon); }
 .umfrage-text { margin-bottom: 16px; }
 .umfrage-info { margin-top: 12px; color: var(--leise); font-size: 14px; text-align: center; }
+
+/* Schalter für Benachrichtigungen */
+#glocke svg { flex: none; width: 30px; height: 30px; color: var(--neon); }
+.schalter { flex: none; width: 54px; height: 32px; border-radius: 16px; background: rgba(255, 255, 255, .22); position: relative; transition: background .2s; }
+.schalter::after { content: ''; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s; }
+[aria-checked=true] .schalter { background: var(--neon); }
+[aria-checked=true] .schalter::after { transform: translateX(22px); background: #000; }
+#glocke:disabled { opacity: .6; }

@@ -26,3 +26,22 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(adresse).then(t => t || Response.error()))
   );
 });
+
+// ---------- Benachrichtigungen ----------
+self.addEventListener('push', e => {
+  let n = {};
+  try { n = e.data.json(); } catch (f) { /* leere Nachricht */ }
+  e.waitUntil(self.registration.showNotification(n.titel || 'Neon Celle', {
+    body: n.text || '', tag: n.marke || 'neon', icon: 'icon-192.png', lang: 'de'
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const ziel = new URL('./#termine', location.href).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(async fenster => {
+    const app = fenster.find(f => f.url.startsWith(new URL('./', location.href).href));
+    if (!app) return self.clients.openWindow(ziel);
+    app.postMessage('termine');
+    return app.focus();
+  }));
+});

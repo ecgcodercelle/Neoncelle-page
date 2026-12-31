@@ -390,14 +390,15 @@
   const knopf = $('#installieren');
   if (!installiert && iphone) {
     knopf.hidden = false;
-    knopf.onclick = () => {
-      const blatt = $('#blatt');
-      blatt.innerHTML = `<div class="person"><h2>So geht es auf dem iPhone</h2><dl>
-        <dt>1.</dt><dd>Öffne diese Seite in Safari.</dd><dt>2.</dt><dd>Tippe auf das Teilen-Symbol (Viereck mit Pfeil nach oben).</dd>
-        <dt>3.</dt><dd>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</dd></dl><button type="button" class="knopf voll">Alles klar</button></div>`;
-      $('button', blatt).onclick = () => blatt.close();
-      blatt.showModal();
-    };
+    knopf.onclick = iphoneHilfe;
+  }
+  function iphoneHilfe() {
+    const blatt = $('#blatt');
+    blatt.innerHTML = `<div class="person"><h2>So geht es auf dem iPhone</h2><dl>
+      <dt>1.</dt><dd>Öffne diese Seite in Safari.</dd><dt>2.</dt><dd>Tippe auf das Teilen-Symbol (Viereck mit Pfeil nach oben).</dd>
+      <dt>3.</dt><dd>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</dd></dl><button type="button" class="knopf voll">Alles klar</button></div>`;
+    $('button', blatt).onclick = () => blatt.close();
+    blatt.showModal();
   }
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
@@ -405,6 +406,60 @@
     knopf.onclick = async () => { knopf.hidden = true; e.prompt(); };
   });
   addEventListener('appinstalled', () => { knopf.hidden = true; });
+
+  // ---------- Benachrichtigungen (Supabase-Funktion "benachrichtigung") ----------
+  // Solange die Funktion nicht eingerichtet ist, bleibt der Schalter versteckt.
+  const PUSH = SUPABASE_URL + '/functions/v1/benachrichtigung';
+  const glocke = $('#glocke'), glockeText = $('#glocke-text');
+  const ruf = async daten => {
+    const r = await fetch(PUSH, daten && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) });
+    if (!r.ok) throw new Error('Benachrichtigung: ' + r.status);
+    return r.json();
+  };
+  function glockeZeigen(an, text) {
+    glocke.setAttribute('aria-checked', an);
+    glockeText.textContent = text || (an ? 'An. Du hörst von neuen Events und am Tag davor.' : 'Neue Events und Erinnerung am Tag davor');
+  }
+  async function glockeStart() {
+    const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+    if (!geht && !(iphone && !installiert)) return;
+    let schluessel;
+    try { schluessel = (await ruf()).schluessel; } catch (e) { return; }
+    glocke.hidden = false;
+    if (!geht) { // iPhone: geht nur in der App auf dem Home-Bildschirm
+      glockeZeigen(false, 'Leg die App zuerst auf den Home-Bildschirm.');
+      glocke.onclick = iphoneHilfe;
+      return;
+    }
+    const sw = await navigator.serviceWorker.ready;
+    let abo = await sw.pushManager.getSubscription();
+    const gesperrt = 'Gesperrt. Erlaube Mitteilungen in den Handy-Einstellungen.';
+    glockeZeigen(!!abo, !abo && Notification.permission === 'denied' ? gesperrt : '');
+    glocke.onclick = async () => {
+      glocke.disabled = true;
+      try {
+        if (abo) {
+          await ruf({ aktion: 'aus', abo: abo.toJSON() });
+          await abo.unsubscribe();
+          abo = null;
+          glockeZeigen(false);
+        } else if (await Notification.requestPermission() !== 'granted') {
+          glockeZeigen(false, Notification.permission === 'denied' ? gesperrt : '');
+        } else {
+          const roh = atob(schluessel.replace(/-/g, '+').replace(/_/g, '/'));
+          const neu = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(roh, c => c.charCodeAt(0)) });
+          try { await ruf({ aktion: 'an', abo: neu.toJSON() }); } catch (e) { await neu.unsubscribe(); throw e; }
+          abo = neu;
+          glockeZeigen(true);
+        }
+      } catch (e) {
+        console.warn(e);
+        glockeZeigen(!!abo, 'Das hat nicht geklappt. Versuch es gleich noch mal.');
+      }
+      glocke.disabled = false;
+    };
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'termine') { if (aktiv !== 'termine') zeige('termine'); allesLaden(); } });
 
   // ---------- Start ----------
   let zuletzt = 0;
@@ -433,4 +488,5 @@
   // Wer die App nach einer Weile wieder öffnet, sieht frische Daten
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zuletzt > 5 * 60e3) allesLaden(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  glockeStart();
 })();
