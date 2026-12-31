@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Celle App</title>
+  <meta name="description" content="Termine, Vers des Tages, Galerie, Umfragen und Team von Neon Celle.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NEON">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="../app/app.css">
+  <link rel="stylesheet" href="handy.css">
+</head>
+<body>
+  <header><h1 id="titel">Start</h1></header>
+  <p id="offline" class="offline" role="status" hidden>Kein Internet. Du siehst den letzten Stand.</p>
+
+  <main>
+    <section data-seite="start">
+      <div class="willkommen">
+        <img src="../logo_ohne_text.png" alt="" width="72" height="104">
+        <div><p>Willkommen bei</p><strong>NEON</strong></div>
+      </div>
+
+      <button type="button" id="installieren" class="karte installieren" hidden>
+        <b>App auf den Startbildschirm</b><small>Dann öffnest du Neon mit einem Tippen.</small>
+      </button>
+
+      <h2>Als Nächstes</h2>
+      <div id="naechstes"></div>
+
+      <h2>Jeden Freitag</h2>
+      <div class="karte">
+        <b class="gross">19 bis 22 Uhr</b>
+        <p>Königsberger Straße 47, 29225 Celle</p>
+        <a class="knopf voll" href="https://www.google.com/maps/dir/?api=1&amp;destination=K%C3%B6nigsberger+Stra%C3%9Fe+47%2C+29225+Celle" target="_blank" rel="noopener">Route öffnen</a>
+      </div>
+
+      <h2>Vers des Tages</h2>
+      <div class="karte vers">
+        <blockquote id="vers-text">Lädt …</blockquote>
+        <p id="vers-stelle"></p>
+        <button type="button" id="herz" class="herz" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1Z"/></svg>
+          Gefällt mir <span id="herz-zahl"></span>
+        </button>
+      </div>
+
+      <a class="knopf zweit voll website" href="../index.html" target="_blank" rel="noopener">Website öffnen</a>
+    </section>
+
+    <section data-seite="termine" hidden>
+      <div id="ansicht" class="umschalter schiebbar" role="group" aria-label="Ansicht" style="--anzahl:3">
+        <span class="blase" aria-hidden="true"></span>
+        <button type="button" value="monat">Kalender</button>
+        <button type="button" value="liste">Liste</button>
+        <button type="button" value="jahr">Jahr</button>
+      </div>
+      <div id="termine"></div>
+      <button type="button" class="knopf zweit voll btn-abo" data-kalender-abo hidden>Kalender abonnieren</button>
+    </section>
+    <section data-seite="galerie" hidden>
+      <a class="zeile insta" href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7v.01"/></svg>
+        <div><b>Unser Insta</b><small>@neon.celle</small></div>
+      </a>
+      <div id="galerie"></div>
+    </section>
+    <section data-seite="umfragen" hidden><div id="umfragen"></div></section>
+    <section data-seite="team" hidden><div id="team"></div></section>
+  </main>
+
+  <nav id="tabs" class="schiebbar" aria-label="Bereiche" style="--anzahl:5">
+    <span class="blase"></span>
+    <button data-tab="start"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg>Start</button>
+    <button data-tab="termine"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Termine</button>
+    <button data-tab="galerie"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-4 3 2 4-4 5 5"/></svg>Galerie</button>
+    <button data-tab="umfragen"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Umfragen</button>
+    <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Team</button>
+  </nav>
+
+  <dialog id="blatt" class="blatt klein"></dialog>
+  <dialog id="umfrage-blatt" class="blatt" aria-label="Umfrage"></dialog>
+  <dialog id="bilder" class="bilder-gross" aria-label="Bilder ansehen"></dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+  <script src="../config.js"></script>
+  <script src="../streams.js"></script>
+  <script src="../kalender-abo.js"></script>
+  <script src="handy.js"></script>
+</body>
+</html>
