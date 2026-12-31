@@ -1,6 +1,6 @@
 // =============================================
 // NEON CELLE — Website-Editor (nur mit ?edit=1 und Admin-Konto mit dem Recht "texte")
-// Texte antippen und schreiben, Bilder antippen und austauschen, Links ändern, Bereiche ausblenden.
+// Texte antippen und schreiben, Bilder antippen, größer ziehen oder austauschen, Links ändern, Bereiche ausblenden.
 // Die Rechte prüft Supabase beim Speichern (supabase/editor.sql).
 // =============================================
 (function () {
@@ -23,9 +23,20 @@
     #seiten-editor .haupt { background: #D7EC2D; color: #000; border-color: #D7EC2D; }
     #seiten-editor .stand { flex: 1 1 180px; }
     #seiten-editor .fehler { color: #ff8fa3; }
+    #seiten-editor .groesse { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-height: 44px; }
+    #seiten-editor .groesse input { flex: 1; min-width: 90px; padding: 0; accent-color: #D7EC2D; }
+    #seiten-editor .groesse output { min-width: 3.4em; text-align: right; }
+    #seiten-editor .se-griff { position: fixed; width: 44px; height: 44px; min-height: 0; padding: 0; margin: -22px 0 0 -22px; border: 3px solid #000; border-radius: 50%;
+      background: #D7EC2D; color: #000; font-size: 20px; line-height: 1; cursor: nwse-resize; touch-action: none; z-index: -1; }
     #seiten-editor a { color: #D7EC2D; }
     #seiten-editor [hidden] { display: none; }
     body.se-an { padding-bottom: 170px; }
+    @media (max-width: 600px) {
+      #seiten-editor { gap: 6px; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); font-size: 14px; }
+      #seiten-editor button:not(.se-griff) { flex: 1 1 auto; padding: 0 9px; }
+      #seiten-editor .stand { flex: 1 1 140px; }
+      body.se-an { padding-bottom: 300px; }
+    }
     body.se-an .theme-switch { display: none; }
     .se-ueber { outline: 2px dashed #D7EC2D !important; outline-offset: 3px; cursor: pointer; }
     .se-wahl { outline: 3px solid #D7EC2D !important; outline-offset: 3px; }
@@ -37,11 +48,14 @@
     <select data-t="seite" aria-label="Seite wechseln"></select>
     <span class="stand" data-t="stand" role="status">Prüfe Anmeldung …</span>
     <input data-t="link" type="text" inputmode="url" aria-label="Link-Ziel" placeholder="Link, z. B. https://…" hidden>
-    <button data-t="hoch" title="Den Bereich darüber auswählen">↑ Größer</button>
+    <label class="groesse" data-t="groesse" hidden>Größe <input type="range" min="20" max="400" step="5"><output></output></label>
+    <button data-t="bild" hidden>Anderes Bild</button>
+    <button data-t="hoch" title="Den Bereich darüber auswählen">↑ Bereich</button>
     <button data-t="weg">Ausblenden</button>
     <button data-t="zurueck">Original</button>
     <button data-t="speichern" class="haupt" disabled>Speichern</button>
-    <button data-t="ende">Beenden</button>`;
+    <button data-t="ende">Beenden</button>
+    <button data-t="griff" class="se-griff" aria-label="Größe ziehen" tabindex="-1" hidden>⤡</button>`;
   document.body.append(leiste);
   document.body.classList.add('se-an');
   const t = name => leiste.querySelector(`[data-t="${name}"]`);
@@ -92,6 +106,9 @@
     if (angetippterLink) t('link').value = angetippterLink.getAttribute('href') || '';
     t('link').style.outline = '';
     if (e) e.classList.add('se-wahl');
+    const istBild = !!e && e.tagName === 'IMG';
+    ['groesse', 'bild', 'griff'].forEach(n => { t(n).hidden = !istBild; });
+    if (istBild) zeigeGroesse();
     t('weg').textContent = e && e.classList.contains('sc-versteckt') ? 'Einblenden' : 'Ausblenden';
   }
 
@@ -115,7 +132,7 @@
       if (e && e === gewaehlt && e.tagName !== 'IMG') { linkImText(ev.target); return; }
       waehle(e, ev.target);
       if (!e) return;
-      if (e.tagName === 'IMG') return bildWaehlen(e);
+      if (e.tagName === 'IMG') return;
       if (!urtext.has(e)) urtext.set(e, e.innerHTML);
       e.setAttribute('contenteditable', 'true');
       e.focus();
@@ -156,7 +173,7 @@
   t('hoch').onclick = () => {
     const p = gewaehlt && gewaehlt.parentElement;
     if (!gewaehlt) return melde('Tippe zuerst etwas an.', true);
-    if (!p || p === document.body || p.tagName === 'MAIN' || p.id === 'site-header') return melde('Größer geht nicht.', true);
+    if (!p || p === document.body || p.tagName === 'MAIN' || p.id === 'site-header') return melde('Mehr geht nicht.', true);
     waehle(p);
   };
   t('weg').onclick = () => {
@@ -182,7 +199,7 @@
       if (!alt && (!da || da.loeschen)) return;
       etwas = true;
       if (art === 'text') { x.innerHTML = orig; urtext.set(x, orig); }
-      if (art === 'bild') x.setAttribute('src', orig);
+      if (art === 'bild') { x.setAttribute('src', orig); S.setzeGroesse(x, 100); zeigeGroesse(); }
       if (art === 'link') { x.setAttribute('href', orig); t('link').value = orig; }
       if (art === 'hide') { x.classList.remove('sc-versteckt'); t('weg').textContent = 'Ausblenden'; }
       if (alt) offen.set(k, { ...r, loeschen: true }); else offen.delete(k);
@@ -224,6 +241,47 @@
   };
 
   // ---------- Bilder ----------
+  const prozentVon = img => (S.groessen.get(img) || { prozent: 100 }).prozent;
+  // Adresse und Größe gehören zusammen in eine Zeile
+  function merkeBild(img) {
+    const r = { seite: S.bereichVon(img), selector: S.wegZu(img), art: 'bild' }, k = S.schluessel(r);
+    const adresse = img.getAttribute('src') || '', prozent = prozentVon(img);
+    const alt = S.zeilen.get(k), orig = alt ? alt.orig : urbild.get(img);
+    if (adresse === orig && prozent === 100) { // wieder wie am Anfang
+      if (alt) offen.set(k, { ...r, loeschen: true }); else offen.delete(k);
+      return stand();
+    }
+    merke(img, 'bild', adresse + (prozent === 100 ? '' : '#groesse=' + prozent), orig);
+  }
+  function zeigeGroesse() {
+    if (!gewaehlt || gewaehlt.tagName !== 'IMG') return;
+    const p = prozentVon(gewaehlt), k = gewaehlt.getBoundingClientRect();
+    t('groesse').querySelector('input').value = p;
+    t('groesse').querySelector('output').textContent = p + ' %';
+    // Griff an der Ecke unten rechts, aber immer sichtbar
+    t('griff').style.left = Math.min(Math.max(k.right, 24), innerWidth - 24) + 'px';
+    t('griff').style.top = Math.min(k.bottom, leiste.getBoundingClientRect().top - 26) + 'px';
+    t('griff').style.visibility = k.bottom < 0 || k.top > innerHeight ? 'hidden' : '';
+  }
+  function aendereGroesse(prozent) {
+    const img = gewaehlt;
+    if (!urbild.has(img)) urbild.set(img, img.getAttribute('src') || '');
+    S.setzeGroesse(img, Math.min(400, Math.max(20, Math.round(prozent / 5) * 5)));
+    merkeBild(img);
+    zeigeGroesse();
+  }
+  t('groesse').querySelector('input').oninput = ev => aendereGroesse(+ev.target.value);
+  t('bild').onclick = () => bildWaehlen(gewaehlt);
+  t('griff').onpointerdown = ev => {
+    ev.preventDefault();
+    const griff = t('griff'), k = gewaehlt.getBoundingClientRect(), x = ev.clientX, y = ev.clientY, p = prozentVon(gewaehlt);
+    griff.setPointerCapture(ev.pointerId);
+    griff.onpointermove = m => aendereGroesse(p * (1 + ((m.clientX - x) / k.width + (m.clientY - y) / k.height) / 2));
+    griff.onpointerup = griff.onpointercancel = () => { griff.onpointermove = null; };
+  };
+  addEventListener('scroll', zeigeGroesse, { capture: true, passive: true });
+  addEventListener('resize', zeigeGroesse);
+
   function bildWaehlen(img) {
     const wahl = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/jpeg,image/png,image/webp' });
     wahl.onchange = async () => {
@@ -232,8 +290,10 @@
       try {
         const adresse = bildUrl(await bildHochladen('website', wahl.files[0])); // aus config.js, verkleinert große Fotos
         if (!urbild.has(img)) urbild.set(img, img.getAttribute('src') || '');
+        img.addEventListener('load', zeigeGroesse, { once: true });
         img.setAttribute('src', adresse);
-        merke(img, 'bild', adresse, urbild.get(img));
+        S.setzeGroesse(img, prozentVon(img));
+        merkeBild(img);
       } catch (e) { melde('Bild nicht hochgeladen: ' + klartext(e), true); }
     };
     wahl.click();

@@ -31,7 +31,7 @@
 
   <main class="we">
     <h1 class="admin-title">Website bearbeiten ✏️</h1>
-    <p>Wähle eine Seite. Tippe dort auf einen Text und schreib los, oder tippe auf ein Bild, um es auszutauschen. Nach „Speichern“ sehen es alle.</p>
+    <p>Wähle eine Seite. Tippe dort auf einen Text und schreib los, oder tippe auf ein Bild, um es größer zu ziehen oder auszutauschen. Nach „Speichern“ sehen es alle.</p>
     <section class="we-karte">
       <h2>Seite öffnen</h2>
       <div class="we-seiten">
@@ -64,7 +64,7 @@
         const zeile = document.createElement('div'); zeile.className = 'we-zeile';
         const info = document.createElement('div'), klein = document.createElement('small');
         klein.textContent = `${NAMEN[r.seite] || r.seite} · ${ART[r.art]}`;
-        info.append(klein, r.art === 'text' ? nurText(r.wert).slice(0, 140) : r.art === 'hide' ? 'Bereich ' + r.selector.split(' > ').pop() : r.wert);
+        info.append(klein, r.art === 'text' ? nurText(r.wert).slice(0, 140) : r.art === 'hide' ? 'Bereich ' + r.selector.split(' > ').pop() : (r.wert || '').replace(/#groesse=(\d+)$/, ' · Größe $1 %'));
         const knopf = document.createElement('button');
         knopf.className = 'btn-delete'; knopf.textContent = 'Zurücknehmen';
         knopf.onclick = async () => {

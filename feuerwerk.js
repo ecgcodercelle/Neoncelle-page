@@ -20,14 +20,14 @@
     const box = hero.querySelector('.hero-logo-box');
     if (!box) return void setTimeout(feuerwerk, ziel - Date.now());
     const stil = Object.assign(document.createElement('style'), { textContent: `
-      .mit-uhr .hero-logo-box { display: grid; position: relative; z-index: 1; }
-      .mit-uhr .hero-logo, .blitz-uhr { grid-area: 1 / 1; }
-      .blitz-uhr { width: 100%; height: 100%; pointer-events: none; animation: fadeInUp 0.6s ease both; }
+      .mit-uhr .hero-logo-box { position: relative; z-index: 1; width: fit-content; }
+      .mit-uhr .hero-logo { display: block; }
+      .blitz-uhr { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: fadeInUp 0.6s ease both; }
       .blitz-uhr text { font: 900 84px Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; fill: #000; text-anchor: middle; dominant-baseline: central; }
       @media (max-width: 768px) {
         #home.mit-uhr { flex-direction: column; justify-content: center; }
-        .mit-uhr .hero-logo-box { order: -1; width: min(84vw, 340px); margin-left: 7%; }
-        .mit-uhr .hero-logo { display: block; width: 100%; max-width: none; }
+        .mit-uhr .hero-logo-box { order: -1; margin-left: 7%; }
+        .mit-uhr .hero-logo { width: min(84vw, 340px); max-width: none; }
         .mit-uhr .hero-content { padding-top: 0; }
       }
     ` });
@@ -44,6 +44,7 @@
         uhr.remove();
         stil.remove();
         hero.classList.remove('mit-uhr');
+        dispatchEvent(new Event('resize')); // Bildgrößen aus dem Editor neu berechnen
         return feuerwerk();
       }
       const s = Math.ceil(rest / 1000);
