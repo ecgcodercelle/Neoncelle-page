@@ -16,7 +16,7 @@
     'admin.html': 'events', 'admin-team.html': 'team', 'admin-faq.html': 'faq',
     'adminumfrag.html': 'umfrage', 'admin-texte.html': 'texte', 'admin-editor.html': 'texte', 'admin-bibelverse.html': 'texte',
     'editor.html': 'galerie', 'admin-konten.html': 'admins', 'admin-fotos.html': 'fotos',
-    'admin-live.html': 'umfrage', 'admin-gebete.html': 'gebete'
+    'admin-live.html': 'umfrage', 'admin-gebete.html': 'gebete', 'admin-ankuendigungen.html': 'texte'
   };
 
   var info = null; // { benutzer, rechte, id }

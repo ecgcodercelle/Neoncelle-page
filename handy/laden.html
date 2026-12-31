@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Celle App laden</title>
+  <meta name="description" content="Hol dir die Neon-App auf dein Handy.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NEON">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="../app/app.css">
+  <style>
+    main { padding: calc(28px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom)); }
+    .kopf { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
+    .kopf img { width: 84px; height: 84px; border-radius: 20px; border: 1px solid var(--linie); }
+    h1 { font-size: 30px; line-height: 1.1; }
+    .kopf p { color: var(--leise); margin-top: 4px; }
+    h2 { font-size: 21px; margin: 0 0 12px; }
+    a.knopf { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+    a.knopf:not(.zweit) { color: #000; }
+    .knopf.gross { min-height: 64px; font-size: 20px; border-radius: 32px; }
+    .wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+    .wahl button { min-height: 48px; border-radius: 24px; border: 1px solid var(--linie); font-weight: 700; }
+    .wahl button[aria-pressed=true] { border-color: var(--neon); color: var(--neon); }
+    .hinweis { color: var(--leise); margin: 14px 0; }
+    .browser { border: 2px solid var(--pink); border-radius: 22px; padding: 16px; margin-bottom: 24px; }
+    .browser p { margin: 6px 0 14px; }
+    ol { list-style: none; padding: 0; }
+    li { padding: 18px; margin-bottom: 14px; border-radius: 24px; background: var(--flaeche); border: 1px solid var(--linie); }
+    li > b { display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 1.3; }
+    li > b > i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--neon); color: #000; font-style: normal; }
+    li small { display: block; margin-top: 12px; color: var(--leise); font-size: 14px; }
+    /* Nachgezeichnete Knöpfe vom Handy */
+    .bild { margin-top: 14px; border-radius: 16px; background: #f2f2f7; color: #1c1c1e; overflow: hidden; }
+    .leiste { display: flex; justify-content: space-around; align-items: center; padding: 14px 10px; color: #007aff; }
+    .leiste svg { width: 28px; height: 28px; opacity: .35; }
+    .leiste .das { opacity: 1; box-sizing: content-box; padding: 9px; border-radius: 50%; box-shadow: 0 0 0 3px var(--pink); }
+    .reihe { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; border-top: 1px solid #d5d5da; }
+    .reihe:first-child { border-top: 0; }
+    .reihe.blass { color: #a0a0a6; }
+    .reihe.das { background: #fff; font-weight: 700; box-shadow: inset 0 0 0 3px var(--pink); border-radius: 12px; }
+    .fenster { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+    .fenster img { width: 46px; height: 46px; border-radius: 11px; }
+    .fenster b { flex: 1; }
+    .fenster span { color: #007aff; font-weight: 700; padding: 8px 12px; border-radius: 12px; box-shadow: 0 0 0 3px var(--pink); }
+    .glasleiste { display: flex; align-items: center; gap: 10px; padding: 16px 12px; }
+    .rundknopf, .adresse { display: grid; place-items: center; height: 44px; background: #fff; border-radius: 22px; }
+    .rundknopf { flex: none; width: 44px; color: #1c1c1e; font-size: 13px; letter-spacing: 1px; }
+    .rundknopf.das { box-shadow: 0 0 0 3px var(--pink); }
+    .adresse { flex: 1; min-width: 0; font-size: 14px; }
+    .reihe .an { width: 48px; height: 28px; border-radius: 14px; background: radial-gradient(circle at 34px 14px, #fff 11px, #34c759 12px); }
+    #qr { width: min(100%, 300px); margin: 0 auto 16px; padding: 4px; background: #fff; border-radius: 24px; overflow: hidden; }
+    #qr svg, #plakat-qr svg { display: block; width: 100%; height: auto; stroke: none; }
+    #pc { text-align: center; margin-bottom: 30px; }
+    #pc .knopf { margin-top: 10px; }
+    #plakat { display: none; }
+    @media print {
+      @page { margin: 15mm; }
+      html, body { background: #fff; color: #000; max-width: none; }
+      main { display: none; }
+      #plakat { display: block; text-align: center; font-size: 22pt; }
+      #plakat h1 { font-size: 54pt; margin-bottom: 4mm; }
+      #plakat-qr { width: 115mm; margin: 8mm auto; }
+      #plakat small { display: block; margin-top: 6mm; font-size: 14pt; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="kopf"><img src="icon-192.png" alt="" width="84" height="84"><div><h1>Neon-App</h1><p>Termine, Vers des Tages, Umfragen und mehr. Kostenlos und ohne Anmeldung.</p></div></div>
+
+    <section id="pc" hidden>
+      <h2>Scann das mit deinem Handy</h2>
+      <div id="qr"></div>
+      <button type="button" class="knopf zweit voll" id="drucken">Aushang mit QR-Code drucken</button>
+    </section>
+
+    <section class="browser" id="fremd" hidden>
+      <b>Öffne die Seite erst im richtigen Browser</b>
+      <p id="fremd-text"></p>
+      <button type="button" class="knopf voll" id="kopieren">Link kopieren</button>
+    </section>
+
+    <div class="wahl" role="group" aria-label="Welches Handy hast du?">
+      <button type="button" data-handy="iphone">iPhone</button><button type="button" data-handy="android">Android</button>
+    </div>
+
+    <section id="iphone" hidden>
+      <h2>So kommt sie auf dein iPhone</h2>
+      <p class="hinweis">Am besten in Safari. Sieht es bei dir anders aus? Dann wechsle hier:</p>
+      <div class="wahl" role="group" aria-label="Welches iPhone-System hast du?">
+        <button type="button" data-ios="neu">Neu (ab iOS 26)</button><button type="button" data-ios="alt">Älter</button>
+      </div>
+      <ol id="ios-neu">
+        <li><b><i>1</i>Tippe unten rechts auf die drei Punkte</b>
+          <div class="bild glasleiste" aria-hidden="true"><span class="rundknopf"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span class="adresse">neon.ecg-celle.de</span><span class="rundknopf das">•••</span></div>
+          <small>Siehst du nur ein Viereck mit Pfeil nach oben? Dann tippe darauf und mach bei Schritt 3 weiter.</small></li>
+        <li><b><i>2</i>Tippe auf „Teilen“</b>
+          <div class="bild" aria-hidden="true"><div class="reihe das">Teilen <svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M8 10H6v11h12V10h-2"/></svg></div><div class="reihe blass">Lesezeichen</div></div></li>
+        <li><b><i>3</i>Wähle „Zum Home-Bildschirm“</b>
+          <div class="bild" aria-hidden="true"><div class="reihe blass">Kopieren</div><div class="reihe das">Zum Home-Bildschirm <svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM12 8v8M8 12h8"/></svg></div></div>
+          <small>Wisch die Liste nach oben. Wenn der Punkt fehlt, tippe erst auf „Mehr“.</small></li>
+        <li><b><i>4</i>Lass „Als Web-App öffnen“ an und tippe auf „Hinzufügen“</b>
+          <div class="bild" aria-hidden="true"><div class="fenster"><img src="icon-180.png" alt=""><b>NEON</b><span>Hinzufügen</span></div><div class="reihe">Als Web-App öffnen <em class="an"></em></div></div>
+          <small>Fertig! Die App liegt jetzt bei deinen anderen Apps.</small></li>
+      </ol>
+      <ol id="ios-alt" hidden>
+        <li><b><i>1</i>Tippe in Safari auf das Teilen-Symbol</b>
+          <div class="bild leiste" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
+            <svg class="das" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M8 10H6v11h12V10h-2"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M4 5h6l2 2 2-2h6v14h-6l-2 1-2-1H4zM12 7v12"/></svg><svg viewBox="0 0 24 24"><path d="M4 8h12v12H4zM8 8V4h12v12h-4"/></svg>
+          </div>
+        </li>
+        <li><b><i>2</i>Wähle „Zum Home-Bildschirm“</b>
+          <div class="bild" aria-hidden="true">
+            <div class="reihe blass">Kopieren</div>
+            <div class="reihe das">Zum Home-Bildschirm <svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM12 8v8M8 12h8"/></svg></div>
+          </div>
+          <small>Wisch die Liste etwas nach oben, wenn der Punkt nicht gleich da ist.</small></li>
+        <li><b><i>3</i>Tippe oben auf „Hinzufügen“</b>
+          <div class="bild fenster" aria-hidden="true"><img src="icon-180.png" alt=""><b>NEON</b><span>Hinzufügen</span></div>
+          <small>Fertig! Die App liegt jetzt bei deinen anderen Apps.</small></li>
+      </ol>
+    </section>
+
+    <section id="android" hidden>
+      <h2>Auf dein Android-Handy</h2>
+      <button type="button" class="knopf voll gross" id="laden" hidden>App installieren</button>
+      <p class="hinweis" id="stand" role="status"></p>
+      <ol id="android-hilfe">
+        <li><b><i>1</i>Tippe in Chrome oben rechts auf die drei Punkte</b>
+          <div class="bild fenster" aria-hidden="true"><b>neon.ecg-celle.de</b><span>⋮</span></div></li>
+        <li><b><i>2</i>Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“</b>
+          <div class="bild" aria-hidden="true"><div class="reihe blass">Lesezeichen</div><div class="reihe das">App installieren</div></div></li>
+        <li><b><i>3</i>Tippe auf „Installieren“</b><small>Fertig! Die App liegt jetzt bei deinen anderen Apps.</small></li>
+      </ol>
+    </section>
+
+    <a class="knopf zweit voll" href="./">Erst mal ohne Installieren ansehen</a>
+  </main>
+
+  <div id="plakat" aria-hidden="true"><h1>Neon-App</h1><p>Handy-Kamera auf, scannen, laden.</p><div id="plakat-qr"></div><p id="plakat-link"></p><small>Kostenlos und ohne Anmeldung. Für iPhone und Android.</small></div>
+
+  <script src="../fotos-qr.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace('./'); // schon in der App
+    const ADRESSE = new URL('laden.html', location.href).href;
+    const ua = navigator.userAgent;
+    const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+
+    function zeige(handy) {
+      for (const h of ['iphone', 'android']) {
+        $(h).hidden = h !== handy;
+        document.querySelector(`[data-handy=${h}]`).setAttribute('aria-pressed', h === handy);
+      }
+    }
+    document.querySelectorAll('[data-handy]').forEach(k => { k.onclick = () => zeige(k.dataset.handy); });
+    // Safari 26 nennt sich "Version/26", das iOS im Namen bleibt dort auf 18 stehen
+    const safari = Number((ua.match(/Version\/(\d+)/) || [])[1] || 0);
+    function zeigeIos(art) {
+      $('ios-neu').hidden = art !== 'neu';
+      $('ios-alt').hidden = art !== 'alt';
+      document.querySelectorAll('[data-ios]').forEach(k => k.setAttribute('aria-pressed', k.dataset.ios === art));
+    }
+    document.querySelectorAll('[data-ios]').forEach(k => { k.onclick = () => zeigeIos(k.dataset.ios); });
+    zeigeIos(iphone && safari && safari < 26 ? 'alt' : 'neu');
+    zeige(iphone ? 'iphone' : android ? 'android' : '');
+
+    // Computer: QR-Code und Aushang
+    const code = qrcode(0, 'M');
+    code.addData(ADRESSE);
+    code.make();
+    $('qr').innerHTML = $('plakat-qr').innerHTML = code.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+    $('plakat-link').textContent = ADRESSE.replace(/^https?:\/\//, '');
+    $('pc').hidden = iphone || android;
+    $('drucken').onclick = () => print();
+
+    // Instagram, Facebook und TikTok öffnen Links in einem eigenen Fenster, dort lässt sich nichts installieren
+    if ((iphone || android) && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|TikTok|Snapchat/i.test(ua)) {
+      $('fremd').hidden = false;
+      $('fremd-text').textContent = `Du bist gerade in einer anderen App. Kopier den Link und füg ihn in ${iphone ? 'Safari' : 'Chrome'} oben in die Adresszeile ein.`;
+    }
+    $('kopieren').onclick = async () => {
+      try { await navigator.clipboard.writeText(ADRESSE); $('kopieren').textContent = `Kopiert! Jetzt ${iphone ? 'Safari' : 'Chrome'} öffnen`; }
+      catch (e) { $('kopieren').hidden = true; $('fremd-text').textContent = `Öffne ${iphone ? 'Safari' : 'Chrome'} und gib ein: ${ADRESSE}`; }
+    };
+
+    // Android (und Chrome am Computer): richtiger Knopf zum Installieren
+    addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      $('laden').hidden = false;
+      $('android-hilfe').hidden = true;
+      $('stand').textContent = '';
+      $('laden').onclick = async () => {
+        $('laden').hidden = true;
+        e.prompt();
+        const { outcome } = await e.userChoice;
+        if (outcome !== 'accepted') { $('stand').textContent = 'Nicht installiert. So geht es auch über das Menü:'; $('android-hilfe').hidden = false; }
+        else $('stand').textContent = 'Wird installiert …';
+      };
+    });
+    addEventListener('appinstalled', () => {
+      $('laden').hidden = $('android-hilfe').hidden = true;
+      $('stand').textContent = 'Fertig! Die App liegt jetzt bei deinen anderen Apps.';
+    });
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>

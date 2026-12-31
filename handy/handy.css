@@ -119,3 +119,13 @@ fieldset.frage { border: 0; min-width: 0; }
 #umfrage-blatt .fehler:empty + .knopf { margin-top: 14px; }
 .nur-sehen { margin-top: 10px; }
 .live-ende { color: var(--leise); font-size: 15px; margin: -8px 0 16px; }
+
+/* Ankündigungen */
+.ank { margin-bottom: 12px; }
+.ank > small { color: var(--leise); font-size: 14px; }
+.ank .status { margin-left: 6px; }
+.ank h3 { font-size: 19px; line-height: 1.25; margin: 6px 0 2px; overflow-wrap: anywhere; }
+.ank-text { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
+.ank-text a { color: var(--neon); }
+.ank-text.kurz { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
+.ank .mehr { min-height: 44px; padding: 0; font-weight: 700; color: var(--neon); }

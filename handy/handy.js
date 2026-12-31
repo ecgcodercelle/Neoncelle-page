@@ -480,14 +480,7 @@
     knopf.hidden = false;
     knopf.onclick = iphoneHilfe;
   }
-  function iphoneHilfe() {
-    const blatt = $('#blatt');
-    blatt.innerHTML = `<div class="person"><h2>So geht es auf dem iPhone</h2><dl>
-      <dt>1.</dt><dd>Öffne diese Seite in Safari.</dd><dt>2.</dt><dd>Tippe auf das Teilen-Symbol (Viereck mit Pfeil nach oben).</dd>
-      <dt>3.</dt><dd>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</dd></dl><button type="button" class="knopf voll">Alles klar</button></div>`;
-    $('button', blatt).onclick = () => blatt.close();
-    blatt.showModal();
-  }
+  function iphoneHilfe() { location.href = 'laden.html'; } // Anleitung mit Bildern
   addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     knopf.hidden = false;
@@ -551,9 +544,30 @@
 
   // ---------- Start ----------
   let zuletzt = 0;
+  // ---------- Ankündigungen (geschrieben in admin-ankuendigungen.html) ----------
+  const altGesehen = speicher.lies('ank_gesehen') || 0; // bleibt bis zum nächsten Öffnen der App als "Neu" markiert
+  let alleAnk = false;
+  function maleAnkuendigungen(liste) {
+    const jetzt = iso(new Date()), da = liste.filter(a => !a.bis || a.bis >= jetzt), ziel = $('#ankuendigungen');
+    ziel.innerHTML = !da.length ? '' : `<h2>Ankündigungen</h2>${(alleAnk ? da : da.slice(0, 3)).map(a => {
+      const lang = a.text.length > 320 || a.text.split('\n').length > 8;
+      return `<article class="karte ank"><small>${new Date(a.erstellt_am).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}${a.id > altGesehen ? ' <span class="status an">Neu</span>' : ''}</small>
+        ${a.titel ? `<h3>${esc(a.titel)}</h3>` : ''}<div class="ank-text${lang ? ' kurz' : ''}">${waText(a.text)}</div>${lang ? '<button type="button" class="mehr">Mehr lesen</button>' : ''}</article>`;
+    }).join('')}${!alleAnk && da.length > 3 ? '<button type="button" class="knopf zweit voll" id="ank-alle">Ältere Ankündigungen</button>' : ''}`;
+    ziel.querySelectorAll('.mehr').forEach(k => { k.onclick = () => { const zu = k.previousElementSibling.classList.toggle('kurz'); k.textContent = zu ? 'Mehr lesen' : 'Weniger'; }; });
+    if ($('#ank-alle')) $('#ank-alle').onclick = () => { alleAnk = true; maleAnkuendigungen(liste); };
+    if (da.length) speicher.merke('ank_gesehen', Math.max(altGesehen, ...da.map(a => a.id)));
+  }
+
   function allesLaden() {
     zuletzt = Date.now();
     standLaden();
+    hole('ankuendigungen', async () => {
+      const { data, error } = await sb.from('ankuendigungen').select('id,titel,text,bis,erstellt_am').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(30);
+      if (error && error.code === 'PGRST205') return []; // Tabelle noch nicht eingerichtet
+      if (error) throw error;
+      return data;
+    }, maleAnkuendigungen, []);
     hole('termine', () => datenLaden('events'), maleTermine, ['#naechstes', '#termine']);
     hole('galerie', () => datenLaden('galerie'), maleGalerie, ['#galerie']);
     // Eingeloggte Admins bekommen auch ausgeblendete Personen, hier sollen sie nie stehen

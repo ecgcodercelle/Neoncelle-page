@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Ankündigungen</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <script src="handy/ankuendigung.js"></script>
+  <style>
+    .mm { max-width: 860px; margin: 0 auto; padding: 120px 20px 60px; color: #fff; }
+    .mm h1 { font-size: 1.9rem; margin-bottom: 20px; }
+    .mm-karte { background: #111; border: 1px solid #2a2a2a; border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+    .mm-karte h2 { margin: 0 0 12px; color: #D7EC2D; font-size: 1.25rem; }
+    .mm p { color: #bbb; line-height: 1.5; margin-bottom: 14px; }
+    .mm label { display: block; font-weight: 600; margin-bottom: 14px; }
+    .mm input, .mm select, .mm textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1a1a1a; color: #fff; font: inherit; }
+    .mm-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-knopf { min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .mm-knopf.haupt { background: #D7EC2D; color: #000; border-color: #D7EC2D; }
+    .mm-knopf.weg { color: #ff8fa3; }
+    .mm-knopf:disabled { opacity: .5; }
+    .mm-worte { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+    .mm-worte button { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; cursor: pointer; }
+    .mm-worte .gesperrt { text-decoration: line-through; opacity: .6; }
+    .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
+    .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
+    .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    #vorschau { background: #1c1c1e; border: 1px solid #444; border-radius: 20px; padding: 16px; margin-bottom: 16px; }
+    #vorschau:empty { display: none; }
+    .mm .text a { color: #D7EC2D; }
+    #meldung { color: #ff8fa3; } #meldung:empty { display: none; }
+    @media (max-width: 480px) { .mm { padding: 100px 12px 40px; } }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="texte"></script>
+  <main class="mm">
+    <h1>Ankündigungen 📣</h1>
+    <p>Schreib hier etwas für die Startseite der App oder füg einen Text aus WhatsApp ein. *fett*, _kursiv_, ~durchgestrichen~, Emojis und Links klappen wie in WhatsApp.</p>
+    <p id="meldung" role="alert"></p>
+    <section class="mm-karte">
+      <h2 id="form-titel">Neue Ankündigung</h2>
+      <form id="neu">
+        <label>Überschrift (freiwillig)<input name="titel" maxlength="100" autocomplete="off"></label>
+        <label>Text<textarea name="text" rows="9" maxlength="4000" required placeholder="Text aus WhatsApp hier einfügen"></textarea></label>
+        <label>Zeigen bis (freiwillig)<input type="date" name="bis" style="color-scheme:dark"></label>
+        <p>Alle mit dem Link zur App können das lesen. Schreib keine privaten Telefonnummern oder Adressen rein.</p>
+        <div id="vorschau" aria-label="Vorschau"></div>
+        <div class="mm-knoepfe"><button class="mm-knopf haupt" id="speichern">In die App stellen</button><button type="button" class="mm-knopf" id="abbrechen" hidden>Abbrechen</button></div>
+      </form>
+    </section>
+    <section class="mm-karte"><h2>Alle Ankündigungen</h2><div id="liste"></div></section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const el = (tag, eig = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), eig); e.append(...kinder.filter(k => k !== null)); return e; };
+    const melde = t => { $('#meldung').textContent = t; };
+    async function tu(anfrage) { // meldet Fehler und lädt danach neu
+      melde('');
+      const { error } = await anfrage;
+      if (error) melde(/schema cache|does not exist|permission denied/.test(error.message) ? 'Die Datenbank ist noch nicht vorbereitet (supabase/ankuendigungen.sql).' : 'Das hat nicht geklappt: ' + error.message);
+      await laden();
+      return !error;
+    }
+
+    const form = $('#neu'), felder = form.elements;
+    let bearbeitet = null;
+    const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const tag = t => new Date(t.length === 10 ? t + 'T12:00' : t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
+    const inhalt = a => [a.titel ? el('p', { className: 'text', innerHTML: `<b>${esc(a.titel)}</b>` }) : null, el('p', { className: 'text', innerHTML: waText(a.text) })];
+
+    async function laden() {
+      const { data, error } = await sb.from('ankuendigungen').select('*').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(200);
+      if (error) { melde('Laden fehlgeschlagen. Wurde supabase/ankuendigungen.sql ausgeführt?'); return; }
+      $('#liste').replaceChildren(...(data.length ? data.map(zeile) : [el('p', { textContent: 'Noch keine.' })]));
+    }
+    const zeile = a => el('article', { className: 'mm-zeile' },
+      el('small', { textContent: tag(a.erstellt_am) + (a.bis ? (a.bis < heute() ? ' · abgelaufen' : ' · zu sehen bis ' + tag(a.bis)) : '') }),
+      ...inhalt(a).filter(Boolean),
+      el('div', { className: 'mm-knoepfe' },
+        el('button', { type: 'button', className: 'mm-knopf', textContent: 'Bearbeiten', onclick: () => bearbeiten(a) }),
+        el('button', { type: 'button', className: 'mm-knopf weg', textContent: 'Löschen', onclick: () => { if (confirm('Diese Ankündigung endgültig löschen?')) { if (bearbeitet === a.id) bearbeiten(null); tu(sb.from('ankuendigungen').delete().eq('id', a.id)); } } })));
+
+    function vorschau() {
+      const text = waPutzen(felder.text.value);
+      $('#vorschau').replaceChildren(...(text ? inhalt({ titel: felder.titel.value.trim(), text }).filter(Boolean) : []));
+    }
+    function bearbeiten(a) {
+      bearbeitet = a ? a.id : null;
+      form.reset();
+      if (a) { felder.titel.value = a.titel || ''; felder.text.value = a.text; felder.bis.value = a.bis || ''; }
+      $('#form-titel').textContent = a ? 'Ankündigung bearbeiten' : 'Neue Ankündigung';
+      $('#speichern').textContent = a ? 'Änderung speichern' : 'In die App stellen';
+      $('#abbrechen').hidden = !a;
+      vorschau();
+      if (a) $('#form-titel').scrollIntoView({ block: 'center' });
+    }
+    $('#abbrechen').onclick = () => bearbeiten(null);
+    form.oninput = vorschau;
+    felder.text.onpaste = () => setTimeout(() => { // kopierte Chats gleich säubern
+      const sauber = waPutzen(felder.text.value);
+      if (sauber !== felder.text.value.trim()) felder.text.value = sauber;
+      vorschau();
+    });
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const daten = { titel: felder.titel.value.trim() || null, text: waPutzen(felder.text.value), bis: felder.bis.value || null };
+      if (!daten.text) return melde('Schreib bitte einen Text.');
+      if (daten.bis && daten.bis < heute()) return melde('„Zeigen bis“ liegt in der Vergangenheit.');
+      const ohneLinks = daten.text.replace(/(https?:\/\/|www\.)\S+/gi, '');
+      if (/(\+49|\b0)[\d\s\/()-]{8,}\d/.test(ohneLinks) && !confirm('Im Text steht wohl eine Telefonnummer. Alle mit dem Link zur App können sie lesen. Trotzdem speichern?')) return;
+      $('#speichern').disabled = true;
+      const ok = await tu(bearbeitet ? sb.from('ankuendigungen').update(daten).eq('id', bearbeitet) : sb.from('ankuendigungen').insert({ site: SITE, ...daten }));
+      $('#speichern').disabled = false;
+      if (ok) bearbeiten(null);
+    };
+    const starten = laden;
+    if (window.ADMIN_INFO) starten(); else document.addEventListener('admin-angemeldet', starten);
+  </script>
+</body>
+</html>
