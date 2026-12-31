@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Website bearbeiten</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .we { max-width: 980px; margin: 0 auto; padding: 120px 20px 60px; }
+    .we-karte { background: #111; border: 1px solid #2a2a2a; border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+    .we-karte h2 { margin: 0 0 12px; color: #D7EC2D; }
+    .we p { color: #bbb; line-height: 1.5; margin-bottom: 16px; }
+    .we-seiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+    .we-seiten a { display: block; padding: 18px; border-radius: 12px; background: #1d1d1d; border: 1px solid #444; color: #fff; text-decoration: none; font-weight: 700; }
+    .we-seiten a:hover, .we-seiten a:focus-visible { border-color: #D7EC2D; }
+    .we-zeile { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid #2a2a2a; }
+    .we-zeile div { flex: 1; min-width: 0; overflow-wrap: anywhere; color: #fff; }
+    .we-zeile small { display: block; color: #aaa; }
+    #we-meldung { color: #ff8fa3; }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="texte"></script>
+
+  <main class="we">
+    <h1 class="admin-title">Website bearbeiten ✏️</h1>
+    <p>Wähle eine Seite. Tippe dort auf einen Text und schreib los, oder tippe auf ein Bild, um es auszutauschen. Nach „Speichern“ sehen es alle.</p>
+    <section class="we-karte">
+      <h2>Seite öffnen</h2>
+      <div class="we-seiten">
+        <a href="index.html?edit=1">Startseite</a>
+        <a href="lifeplan.html?edit=1">Life-Plan</a>
+        <a href="datenschutz.html?edit=1">Datenschutz</a>
+      </div>
+      <p style="margin:16px 0 0">Termine, Team, Galerie und Bibelverse änderst du weiter in ihren eigenen Bereichen. Das Menü gilt für alle Seiten, die Fußzeile für jede Seite einzeln.</p>
+    </section>
+    <section class="we-karte">
+      <h2>Gespeicherte Änderungen</h2>
+      <p id="we-meldung" role="status"></p>
+      <div id="we-liste"></div>
+    </section>
+  </main>
+
+  <script>
+    const ART = { text: 'Text', bild: 'Bild', link: 'Link', hide: 'Ausgeblendet' };
+    const NAMEN = { '*': 'Menü', 'index.html': 'Startseite', 'lifeplan.html': 'Life-Plan', 'datenschutz.html': 'Datenschutz' };
+    const box = document.getElementById('we-liste'), meldung = document.getElementById('we-meldung');
+    const nurText = html => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+
+    async function liste() {
+      const { data, error } = await sb.from('seiten_aenderungen').select('*').eq('site', SITE).order('geaendert', { ascending: false });
+      box.replaceChildren();
+      meldung.textContent = error ? 'Die Tabelle fehlt noch oder ist nicht erreichbar. Führe supabase/editor.sql in Supabase aus. (' + error.message + ')' : '';
+      if (error) return;
+      if (!data.length) { box.textContent = 'Noch keine Änderungen.'; return; }
+      data.forEach(r => {
+        const zeile = document.createElement('div'); zeile.className = 'we-zeile';
+        const info = document.createElement('div'), klein = document.createElement('small');
+        klein.textContent = `${NAMEN[r.seite] || r.seite} · ${ART[r.art]}`;
+        info.append(klein, r.art === 'text' ? nurText(r.wert).slice(0, 140) : r.art === 'hide' ? 'Bereich ' + r.selector.split(' > ').pop() : r.wert);
+        const knopf = document.createElement('button');
+        knopf.className = 'btn-delete'; knopf.textContent = 'Zurücknehmen';
+        knopf.onclick = async () => {
+          if (!confirm('Diese Änderung zurücknehmen? Dann steht dort wieder das Original.')) return;
+          const d = await sb.from('seiten_aenderungen').delete().match({ site: SITE, seite: r.seite, selector: r.selector, art: r.art });
+          if (d.error) { meldung.textContent = d.error.message; return; }
+          try { sessionStorage.removeItem('seiten-aenderungen-' + r.seite); } catch (e) { /* egal */ }
+          liste();
+        };
+        zeile.append(info, knopf);
+        box.append(zeile);
+      });
+    }
+    if (window.ADMIN_INFO) liste(); // Anmeldung war schon fertig
+    else document.addEventListener('admin-angemeldet', liste);
+  </script>
+</body>
+</html>

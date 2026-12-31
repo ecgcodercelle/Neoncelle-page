@@ -14,7 +14,7 @@
   // Menüpunkt -> benötigtes Recht
   var NAV_RECHTE = {
     'admin.html': 'events', 'admin-team.html': 'team', 'admin-faq.html': 'faq',
-    'adminumfrag.html': 'umfrage', 'admin-texte.html': 'texte', 'admin-bibelverse.html': 'texte',
+    'adminumfrag.html': 'umfrage', 'admin-texte.html': 'texte', 'admin-editor.html': 'texte', 'admin-bibelverse.html': 'texte',
     'editor.html': 'galerie', 'admin-konten.html': 'admins', 'admin-fotos.html': 'fotos'
   };
 

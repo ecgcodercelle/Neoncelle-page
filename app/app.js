@@ -652,6 +652,7 @@ function wechsle(neu) {
 // ---------- Menü, Login, Start ----------
 const hat = recht => konto?.rechte.includes(recht);
 const ADMIN_SEITEN = [
+  ['texte', '../admin-editor.html', 'Website bearbeiten'],
   ['texte', '../admin-texte.html', 'Texte bearbeiten'],
   ['texte', '../admin-bibelverse.html', 'Bibelverse bearbeiten'],
   ['galerie', '../editor.html', 'Galerie anordnen'],
