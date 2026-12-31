@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Live-Fragen</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .mm { max-width: 860px; margin: 0 auto; padding: 120px 20px 60px; color: #fff; }
+    .mm h1 { font-size: 1.9rem; margin-bottom: 20px; }
+    .mm-karte { background: #111; border: 1px solid #2a2a2a; border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+    .mm-karte h2 { margin: 0 0 12px; color: #D7EC2D; font-size: 1.25rem; }
+    .mm p { color: #bbb; line-height: 1.5; margin-bottom: 14px; }
+    .mm label { display: block; font-weight: 600; margin-bottom: 14px; }
+    .mm input, .mm select, .mm textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1a1a1a; color: #fff; font: inherit; }
+    .mm-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-knopf { min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .mm-knopf.haupt { background: #D7EC2D; color: #000; border-color: #D7EC2D; }
+    .mm-knopf.weg { color: #ff8fa3; }
+    .mm-knopf:disabled { opacity: .5; }
+    .mm-worte { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+    .mm-worte button { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; cursor: pointer; }
+    .mm-worte .gesperrt { text-decoration: line-through; opacity: .6; }
+    .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
+    .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
+    .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    #meldung { color: #ff8fa3; } #meldung:empty { display: none; }
+    @media (max-width: 480px) { .mm { padding: 100px 12px 40px; } }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="umfrage"></script>
+  <main class="mm">
+    <h1>Live-Fragen ⚡</h1>
+    <p id="meldung" role="alert"></p>
+    <section class="mm-karte" id="jetzt" hidden>
+      <h2>Läuft gerade</h2>
+      <p id="jetzt-frage" style="color:#fff;font-size:1.2rem;font-weight:700"></p>
+      <p id="jetzt-info"></p>
+      <div id="jetzt-worte" class="mm-worte"></div>
+      <div class="mm-knoepfe">
+        <a class="mm-knopf haupt" href="live.html" target="_blank" rel="noopener">Beamer-Ansicht öffnen</a>
+        <button type="button" class="mm-knopf" id="zu"></button>
+        <button type="button" class="mm-knopf weg" id="ende">Beenden</button>
+      </div>
+    </section>
+    <section class="mm-karte">
+      <h2>Neue Frage</h2>
+      <form id="neu">
+        <label>Frage<input name="frage" maxlength="200" required placeholder="Wofür bist du dankbar?"></label>
+        <label>Art<select name="art"><option value="wolke">Wortwolke (jeder schreibt bis zu 3 Wörter)</option><option value="auswahl">Abstimmung (jeder wählt eine Antwort)</option></select></label>
+        <label id="opt" hidden>Antworten, eine pro Zeile (2 bis 8)<textarea name="optionen" rows="4"></textarea></label>
+        <button class="mm-knopf haupt">Jetzt starten</button>
+      </form>
+    </section>
+    <section class="mm-karte"><h2>Frühere Fragen</h2><div id="alte"></div></section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const el = (tag, eig = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), eig); e.append(...kinder.filter(k => k !== null)); return e; };
+    const melde = t => { $('#meldung').textContent = t; };
+    async function tu(anfrage) { // meldet Fehler und lädt danach neu
+      melde('');
+      const { error } = await anfrage;
+      if (error) melde(/schema cache|does not exist|permission denied/.test(error.message) ? 'Die Datenbank ist noch nicht vorbereitet (supabase/mitmachen.sql).' : 'Das hat nicht geklappt: ' + error.message);
+      await laden();
+      return !error;
+    }
+
+    let aktuell = null, uhr = null;
+    async function laden() {
+      clearTimeout(uhr);
+      const [runden, stand] = await Promise.all([
+        sb.from('live_runden').select('*').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(50),
+        sb.rpc('live_stand', { p_site: SITE })]);
+      if (runden.error || stand.error) { melde('Laden fehlgeschlagen. Wurde supabase/mitmachen.sql ausgeführt?'); uhr = setTimeout(laden, 8000); return; }
+      aktuell = runden.data.find(r => r.aktiv) || null;
+      const s = stand.data && aktuell && stand.data.id === aktuell.id ? stand.data : null;
+      $('#jetzt').hidden = !aktuell;
+      if (aktuell) {
+        $('#jetzt-frage').textContent = aktuell.frage;
+        $('#jetzt-info').textContent = `${s ? s.teilnehmer : 0} machen mit. ` + (aktuell.art === 'wolke' ? 'Tippe auf ein Wort, um es auszublenden oder wieder zu zeigen.' : '');
+        $('#zu').textContent = aktuell.offen ? 'Antworten schließen' : 'Antworten wieder öffnen';
+        const worte = s ? s.worte : [];
+        const wort = (text, weg) => el('button', { type: 'button', className: weg ? 'gesperrt' : '', textContent: text, ariaLabel: `${text} ${weg ? 'wieder zeigen' : 'ausblenden'}`, onclick: () => sperren(text.replace(/ \(\d+\)$/, ''), !weg) });
+        $('#jetzt-worte').replaceChildren(...(aktuell.art === 'wolke'
+          ? [...worte.map(w => wort(`${w.w} (${w.n})`, false)), ...aktuell.gesperrt.map(w => wort(w, true))]
+          : aktuell.optionen.map(o => el('span', { textContent: `${o}: ${(worte.find(w => w.w === o) || { n: 0 }).n}` }))));
+        uhr = setTimeout(laden, 3000);
+      }
+      const alte = runden.data.filter(r => !r.aktiv);
+      $('#alte').replaceChildren(...(alte.length ? alte.map(r => el('div', { className: 'mm-zeile' },
+        el('p', { className: 'text', textContent: r.frage }),
+        el('div', { className: 'mm-knoepfe' },
+          el('button', { type: 'button', className: 'mm-knopf', textContent: 'Wieder zeigen', onclick: () => tu(sb.rpc('live_zeigen', { p_site: SITE, p_runde: r.id })) }),
+          el('button', { type: 'button', className: 'mm-knopf weg', textContent: 'Löschen', onclick: () => { if (confirm('Frage mit allen Antworten löschen?')) tu(sb.from('live_runden').delete().eq('id', r.id)); } })))) : [el('p', { textContent: 'Noch keine.' })]));
+    }
+    function sperren(wort, weg) {
+      const w = wort.toLowerCase(), neu = weg ? [...new Set([...aktuell.gesperrt, w])] : aktuell.gesperrt.filter(x => x !== w);
+      return tu(sb.from('live_runden').update({ gesperrt: neu }).eq('id', aktuell.id));
+    }
+    $('#zu').onclick = () => tu(sb.from('live_runden').update({ offen: !aktuell.offen }).eq('id', aktuell.id));
+    $('#ende').onclick = () => tu(sb.rpc('live_zeigen', { p_site: SITE, p_runde: null }));
+    const form = $('#neu');
+    form.elements.art.onchange = () => { $('#opt').hidden = form.elements.art.value !== 'auswahl'; };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const art = form.elements.art.value, frage = form.elements.frage.value.trim();
+      const optionen = art === 'auswahl' ? [...new Set(form.elements.optionen.value.split('\n').map(o => o.trim().replace(/\s+/g, ' ')).filter(Boolean))] : [];
+      if (!frage) return melde('Schreib bitte eine Frage.');
+      if (art === 'auswahl' && (optionen.length < 2 || optionen.length > 8 || optionen.some(o => o.length > 80))) return melde('Schreib 2 bis 8 Antworten mit höchstens 80 Zeichen, jede in eine eigene Zeile.');
+      const knopf = form.querySelector('button');
+      knopf.disabled = true;
+      const { data, error } = await sb.from('live_runden').insert({ site: SITE, art, frage, optionen }).select('id').single();
+      const ok = await tu(error ? Promise.resolve({ error }) : sb.rpc('live_zeigen', { p_site: SITE, p_runde: data.id }));
+      knopf.disabled = false;
+      if (ok) { form.reset(); $('#opt').hidden = true; scrollTo(0, 0); }
+    };
+    const starten = laden;
+    if (window.ADMIN_INFO) starten(); else document.addEventListener('admin-angemeldet', starten);
+  </script>
+</body>
+</html>

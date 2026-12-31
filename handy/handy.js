@@ -114,7 +114,7 @@
       <span class="tag"><b>${d.getDate()}</b><span>${KURZ[d.getMonth()]}</span>${e ? `<span class="bis">bis ${e.getDate()}.${e.getMonth() + 1}.</span>` : ''}</span>
       <div><b>${esc(ev.title)}</b><small class="hinweis">${vorbei ? 'Vorbei' : esc(wann(ev))}</small>
       ${ev.desc ? `<small class="voll-text">${esc(ev.desc)}</small>` : ''}
-      ${link ? `<a class="mehr" href="${esc(link)}" target="_blank" rel="noopener">Mehr Infos</a>` : ''}</div></article>`;
+      ${link ? `<a class="mehr" href="${esc(link)}" target="_blank" rel="noopener">Mehr Infos</a>` : ''}${!vorbei && ev.id ? zusageKnopf(ev.id) : ''}</div></article>`;
   }
   // Drei Ansichten: Monatskalender, Liste, Jahr. Die Wahl bleibt gespeichert.
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -230,6 +230,211 @@
     setTimeout(maleAnsicht, 220); // erst gleitet die Blase, dann wechselt der Inhalt
   });
 
+  // ---------- "Ich komme": Alle sehen nur die Zahl ----------
+  let geraet = speicher.lies('geraet');
+  if (!geraet) {
+    const z = crypto.getRandomValues(new Uint8Array(16));
+    z[6] = z[6] & 15 | 64; z[8] = z[8] & 63 | 128;
+    geraet = [...z].map(b => b.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-');
+    speicher.merke('geraet', geraet);
+  }
+  let zahlen = null; // null = Funktion in Supabase noch nicht eingerichtet oder kein Internet
+  let dabei = speicher.lies('dabei') || [];
+  function zusageKnopf(id) {
+    if (!zahlen) return '';
+    const an = dabei.includes(id), n = zahlen[id] || 0;
+    const text = !n ? 'Noch keine Zusagen' : an ? (n === 1 ? 'Du bist dabei' : `Du und ${n - 1} ${n === 2 ? 'weitere Person' : 'andere'}`) : n === 1 ? '1 kommt schon' : `${n} kommen schon`;
+    return `<span class="zusage"><button type="button" data-zusage="${id}" aria-pressed="${an}">${an ? 'Bin dabei' : 'Ich komme'}</button><small>${text}</small></span>`;
+  }
+  document.addEventListener('click', async e => {
+    const k = e.target.closest('[data-zusage]');
+    if (!k) return;
+    const id = Number(k.dataset.zusage), an = !dabei.includes(id);
+    document.querySelectorAll(`[data-zusage="${id}"]`).forEach(b => { b.disabled = true; });
+    try {
+      const { data, error } = await sb.rpc('zusage_setzen', { p_event: id, p_geraet: geraet, p_dabei: an });
+      if (error) throw error;
+      zahlen[id] = data;
+      dabei = an ? [...dabei, id] : dabei.filter(x => x !== id);
+      speicher.merke('dabei', dabei);
+      document.querySelectorAll(`[data-zusage="${id}"]`).forEach(b => { b.parentElement.outerHTML = zusageKnopf(id); });
+      if (an && k.dataset.zusage && !matchMedia('(prefers-reduced-motion: reduce)').matches) konfetti();
+    } catch (err) {
+      console.warn('Zusage nicht gespeichert', err);
+      document.querySelectorAll(`[data-zusage="${id}"]`).forEach(b => { b.disabled = false; b.nextElementSibling.textContent = 'Hat nicht geklappt, versuch es noch mal'; });
+    }
+  });
+  function konfetti() {
+    const feld = document.createElement('div');
+    feld.className = 'konfetti';
+    feld.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 36; i++) {
+      const s = document.createElement('i');
+      s.style.cssText = `left:${Math.random() * 100}%;background:${['#d7ec2d', '#de5d93', '#fff', '#6fd3ff'][i % 4]};animation-delay:${Math.random() * .35}s;--weg:${(Math.random() * 160 - 80).toFixed()}px;--dreh:${(Math.random() * 900).toFixed()}deg`;
+      feld.append(s);
+    }
+    document.body.append(feld);
+    setTimeout(() => feld.remove(), 2600);
+  }
+
+  // ---------- Vers als Bild teilen ----------
+  async function versBild(v) {
+    const f = document.createElement('canvas');
+    f.width = 1080; f.height = 1920; // Format für Storys
+    const c = f.getContext('2d');
+    c.fillStyle = '#000'; c.fillRect(0, 0, 1080, 1920);
+    for (const [x, y, r, farbe] of [[120, 260, 760, 'rgba(222,93,147,.42)'], [980, 1640, 820, 'rgba(215,236,45,.30)']]) {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, farbe); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 1080, 1920);
+    }
+    const logo = new Image();
+    logo.src = '../logo_ohne_text.png';
+    try { await logo.decode(); const h = 210, b = h * logo.width / logo.height; c.drawImage(logo, 540 - b / 2, 200, b, h); } catch (e) { /* ohne Logo geht es auch */ }
+    const schrift = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+    let groesse = 84, zeilen;
+    const umbruch = () => {
+      zeilen = [];
+      c.font = `700 ${groesse}px ${schrift}`;
+      for (const absatz of String(v.vers).split(/\n+/)) {
+        let z = '';
+        for (const wort of absatz.split(/\s+/)) {
+          if (z && c.measureText(z + ' ' + wort).width > 880) { zeilen.push(z); z = wort; } else z = z ? z + ' ' + wort : wort;
+        }
+        if (z) zeilen.push(z);
+      }
+    };
+    umbruch();
+    while (groesse > 30 && (zeilen.length * groesse * 1.32 > 1020 || zeilen.some(z => c.measureText(z).width > 900))) { groesse -= 3; umbruch(); }
+    const hoehe = groesse * 1.32;
+    let y = 985 - zeilen.length * hoehe / 2 + groesse * .8;
+    c.textAlign = 'center'; c.fillStyle = '#fff';
+    zeilen.forEach(z => { c.fillText(z, 540, y); y += hoehe; });
+    c.font = `700 50px ${schrift}`; c.fillStyle = '#d7ec2d';
+    c.fillText(v.stelle || '', 540, y + 50, 900);
+    c.font = `600 38px ${schrift}`; c.fillStyle = 'rgba(255,255,255,.85)';
+    c.fillText('@neon.celle', 540, 1720);
+    return new Promise((ja, nein) => f.toBlob(b => b ? ja(b) : nein(new Error('Kein Bild')), 'image/png'));
+  }
+  async function versTeilen(v) {
+    const blatt = $('#blatt'), knopf = $('#vers-teilen');
+    knopf.disabled = true;
+    try {
+      const datei = new File([await versBild(v)], 'neon-vers.png', { type: 'image/png' }), url = URL.createObjectURL(datei);
+      const kann = navigator.canShare && navigator.canShare({ files: [datei] });
+      blatt.innerHTML = `<div class="person vers-bild"><img src="${url}" alt="Vers als Bild">${kann ? '<button type="button" class="knopf voll" data-was="teilen">Teilen</button>' : ''}
+        <a class="knopf ${kann ? 'zweit ' : ''}voll" href="${url}" download="neon-vers.png">Bild speichern</a><button type="button" class="knopf zweit voll" data-was="zu">Schließen</button></div>`;
+      $('[data-was=zu]', blatt).onclick = () => blatt.close();
+      if (kann) $('[data-was=teilen]', blatt).onclick = () => navigator.share({ files: [datei] }).catch(() => {}); // Abbrechen ist kein Fehler
+      blatt.addEventListener('close', () => setTimeout(() => URL.revokeObjectURL(url), 30000), { once: true });
+      blatt.showModal();
+      blatt.scrollTop = 0;
+    } catch (e) { console.warn('Vers-Bild', e); }
+    knopf.disabled = false;
+  }
+
+  // ---------- Gebetsanliegen: lesen können nur Leiter mit dem Recht "gebete" ----------
+  $('#gebet-karte').onclick = () => {
+    const blatt = umfrageBlatt('Gebetsanliegen', `<p class="umfrage-text">Schreib uns, wofür wir beten sollen. Nur Leiter mit Zugang können es lesen.</p><form>
+      <label class="feld"><span>Dein Anliegen</span><textarea name="text" rows="6" maxlength="1000" required></textarea></label>
+      <label class="feld"><span>Dein Name (freiwillig)</span><input name="name" maxlength="60" autocomplete="off"><small>Ohne Namen wissen wir nicht, von wem es ist.</small></label>
+      <label class="antwort"><input type="checkbox" required><span>Ich bin einverstanden, dass Neon Celle mein Anliegen speichert und die Leiter es lesen. Es wird nach 90 Tagen gelöscht.</span></label>
+      <p class="fehler" role="alert"></p><button class="knopf voll">Absenden</button></form>
+      <div class="hilfe"><b>Geht es dir gerade richtig schlecht?</b><p>Hier hört dir sofort jemand zu, kostenlos und anonym:</p>
+        <a href="tel:116111">Nummer gegen Kummer: 116 111</a><a href="tel:08001110111">Telefonseelsorge: 0800 111 0 111</a><p>In Lebensgefahr: <a href="tel:112">112</a></p></div>`);
+    const form = $('form', blatt);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const knopf = $('.knopf', form), fehler = $('.fehler', form), text = form.elements.text.value.trim();
+      if (text.length < 3) { fehler.textContent = 'Schreib bitte ein paar Worte.'; return; }
+      fehler.textContent = '';
+      knopf.disabled = true;
+      try {
+        const { error } = await sb.rpc('gebet_senden', { p_site: SITE, p_text: text, p_name: form.elements.name.value.trim() || null });
+        if (error) throw error;
+        form.outerHTML = leer('Danke für dein Vertrauen.', 'Dein Anliegen ist angekommen.');
+      } catch (err) {
+        console.warn('Gebet nicht gesendet', err);
+        fehler.textContent = 'Das hat nicht geklappt. Dein Text ist noch da, versuch es gleich noch mal.';
+        knopf.disabled = false;
+      }
+    };
+  };
+
+  // ---------- Live-Frage mit Wortwolke ----------
+  const liveBlatt = $('#live-blatt');
+  let liveUhr = null, liveRunde = null;
+  async function standLaden() {
+    try {
+      const { data, error } = await sb.rpc('app_stand', { p_site: SITE });
+      if (error) throw error;
+      const neu = JSON.stringify(data.zusagen) !== JSON.stringify(zahlen);
+      zahlen = data.zusagen;
+      if (neu && speicher.lies('termine')) maleTermine(speicher.lies('termine'));
+      $('#gebet-karte').hidden = false;
+      $('#live-karte').hidden = !data.live;
+      if (data.live) $('#live-karte-frage').textContent = data.live.frage;
+      return data;
+    } catch (e) { console.warn('Mitmachen nicht geladen', e); }
+  }
+  function liveOeffnen() {
+    liveRunde = null;
+    liveBlatt.innerHTML = `<div class="blatt-kopf"><button type="button" class="rund" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h2>Live</h2><span class="live-zahl"></span></div><div class="blatt-inhalt"><div class="live-frage"></div><div class="live-ergebnis"></div></div>`;
+    $('.blatt-kopf button', liveBlatt).onclick = () => liveBlatt.close();
+    if (!liveBlatt.open) liveBlatt.showModal();
+    liveLaden();
+  }
+  liveBlatt.addEventListener('close', () => { clearTimeout(liveUhr); if (location.hash === '#live') history.replaceState(null, '', '#start'); standLaden(); });
+  async function liveLaden() {
+    clearTimeout(liveUhr);
+    if (!document.hidden) try {
+      const { data, error } = await sb.rpc('live_stand', { p_site: SITE });
+      if (error) throw error;
+      if (liveBlatt.open) liveMalen(data);
+    } catch (e) { console.warn('Live nicht geladen', e); if (!liveRunde && liveBlatt.open) $('.live-frage', liveBlatt).innerHTML = leer('Keine Verbindung.', 'Wir versuchen es weiter.'); }
+    if (liveBlatt.open) liveUhr = setTimeout(liveLaden, 3000);
+  }
+  function liveMalen(r) {
+    const oben = $('.live-frage', liveBlatt), unten = $('.live-ergebnis', liveBlatt);
+    if (!r) {
+      if (liveRunde !== 'keine') { liveRunde = 'keine'; oben.innerHTML = leer('Gerade läuft nichts.', 'Sobald eine Frage startet, erscheint sie hier.'); unten.replaceChildren(); unten.removeAttribute('data-runde'); $('.live-zahl', liveBlatt).textContent = ''; }
+      return;
+    }
+    const meine = (speicher.lies('live') || {})[r.id];
+    const stand = r.id + '|' + r.offen + '|' + !!meine;
+    if (liveRunde !== stand) { liveRunde = stand; liveFormular(oben, r, meine); }
+    $('.live-zahl', liveBlatt).textContent = r.teilnehmer === 1 ? '1 macht mit' : `${r.teilnehmer} machen mit`;
+    unten.hidden = !meine && r.offen; // erst antworten, dann schauen
+    unten.classList.toggle('ist-wolke', r.art === 'wolke');
+    if (!unten.hidden) liveErgebnis(unten, r);
+  }
+  function liveFormular(ziel, r, meine) {
+    const titel = `<h3>${esc(r.frage)}</h3>`;
+    if (!r.offen) { ziel.innerHTML = titel + '<p class="umfrage-text">Die Antworten sind geschlossen.</p>'; return; }
+    if (meine) {
+      ziel.innerHTML = `${titel}<p class="umfrage-text">Deine Antwort: <b>${meine.map(esc).join(', ')}</b></p><button type="button" class="knopf zweit">Antwort ändern</button>`;
+      $('button', ziel).onclick = () => liveFormular(ziel, r, null);
+      return;
+    }
+    ziel.innerHTML = `${titel}<form>${r.art === 'auswahl'
+      ? `<fieldset class="frage"><legend class="nur-vorlesen">Antworten</legend>${r.optionen.map(o => `<label class="antwort"><input type="radio" name="w" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</fieldset>`
+      : [1, 2, 3].map(i => `<label class="feld"><span>${i === 1 ? 'Dein Wort' : i + '. Wort (freiwillig)'}</span><input name="w" maxlength="25" autocomplete="off" enterkeyhint="${i === 3 ? 'send' : 'next'}"${i === 1 ? ' required' : ''}></label>`).join('')}
+      <p class="fehler" role="alert"></p><button class="knopf voll">Absenden</button></form>`;
+    const form = $('form', ziel);
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const worte = new FormData(form).getAll('w').map(w => w.trim()).filter(Boolean), knopf = $('.knopf', form), fehler = $('.fehler', form);
+      if (!worte.length) { fehler.textContent = 'Schreib bitte mindestens ein Wort.'; return; }
+      knopf.disabled = true;
+      const { error } = await sb.rpc('live_antworten_senden', { p_runde: r.id, p_geraet: geraet, p_worte: worte }).then(x => x, err => ({ error: err }));
+      knopf.disabled = false;
+      if (error) { fehler.textContent = error.code === 'P0001' ? error.message : 'Das hat nicht geklappt. Versuch es noch mal.'; return; }
+      speicher.merke('live', { [r.id]: worte });
+      liveLaden();
+    };
+  }
+  $('#live-karte').onclick = liveOeffnen;
+
   // ---------- Vers des Tages (gleiche Rechnung wie bibelversladen.js) ----------
   function maleVers(verse) {
     const n = new Date();
@@ -240,6 +445,8 @@
     $('#vers-text').textContent = v.vers;
     $('#vers-stelle').textContent = v.stelle;
     herz('verse_day_' + v.tag);
+    $('#vers-teilen').hidden = false;
+    $('#vers-teilen').onclick = () => versTeilen(v);
   }
   async function herz(schluessel) {
     const knopf = $('#herz'), merker = 'user_liked_' + schluessel;
@@ -465,6 +672,7 @@
   let zuletzt = 0;
   function allesLaden() {
     zuletzt = Date.now();
+    standLaden();
     hole('termine', () => datenLaden('events'), maleTermine, ['#naechstes', '#termine']);
     hole('galerie', () => datenLaden('galerie'), maleGalerie, ['#galerie']);
     // Eingeloggte Admins bekommen auch ausgeblendete Personen, hier sollen sie nie stehen
@@ -485,6 +693,10 @@
   netzHinweis();
   allesLaden();
   addEventListener('online', allesLaden);
+  if (location.hash === '#live') liveOeffnen();
+  addEventListener('hashchange', () => { if (location.hash === '#live' && !liveBlatt.open) liveOeffnen(); });
+  // Solange die Startseite offen ist, jede halbe Minute nach einer Live-Frage sehen
+  setInterval(() => { if (!document.hidden && aktiv === 'start' && !liveBlatt.open) standLaden(); }, 30000);
   // Wer die App nach einer Weile wieder öffnet, sieht frische Daten
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - zuletzt > 5 * 60e3) allesLaden(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

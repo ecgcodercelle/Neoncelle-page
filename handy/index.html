@@ -32,6 +32,12 @@
         <b>App auf den Startbildschirm</b><small>Dann öffnest du Neon mit einem Tippen.</small>
       </button>
 
+      <button type="button" id="live-karte" class="zeile live-karte" hidden>
+        <span class="live-punkt" aria-hidden="true"></span>
+        <div><b id="live-karte-frage"></b><small>Live, mach jetzt mit</small></div>
+        <span class="status an">Mitmachen</span>
+      </button>
+
       <h2>Als Nächstes</h2>
       <div id="naechstes"></div>
 
@@ -56,7 +62,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.4A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.4c0 6.2-8.5 11.1-8.5 11.1Z"/></svg>
           Gefällt mir <span id="herz-zahl"></span>
         </button>
+        <button type="button" id="vers-teilen" class="herz" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+          Teilen
+        </button>
       </div>
+
+      <button type="button" id="gebet-karte" class="zeile gebet" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-1 2-1.5 5-1.5 8L6 15.5V21h5l1-2 1 2h5v-5.5L13.5 11c0-3-.5-6-1.5-8ZM12 11v8"/></svg>
+        <div><b>Gebetsanliegen</b><small>Wir beten für dich, auch ohne Namen</small></div>
+      </button>
 
       <a class="knopf zweit voll website" href="../index.html" target="_blank" rel="noopener">Website öffnen</a>
     </section>
@@ -93,11 +108,13 @@
 
   <dialog id="blatt" class="blatt klein"></dialog>
   <dialog id="umfrage-blatt" class="blatt" aria-label="Umfrage"></dialog>
+  <dialog id="live-blatt" class="blatt" aria-label="Live"></dialog>
   <dialog id="bilder" class="bilder-gross" aria-label="Bilder ansehen"></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
   <script src="../config.js"></script>
   <script src="../streams.js"></script>
   <script src="../kalender-abo.js"></script>
+  <script src="wolke.js"></script>
   <script src="handy.js"></script>
 </body>
 </html>

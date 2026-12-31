@@ -1,6 +1,6 @@
 // Hält die App-Oberfläche offline bereit. Bei Internet kommt immer der neueste Stand.
-const CACHE = 'neon-handy-1';
-const DATEIEN = ['./', 'handy.css', 'handy.js', 'manifest.webmanifest', 'icon-192.png',
+const CACHE = 'neon-handy-2';
+const DATEIEN = ['./', 'handy.css', 'handy.js', 'wolke.js', 'manifest.webmanifest', 'icon-192.png',
   '../app/app.css', '../config.js', '../streams.js', '../kalender-abo.js', '../logo_ohne_text.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js'
 ].map(d => new URL(d, location.href).href);

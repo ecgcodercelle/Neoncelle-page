@@ -86,3 +86,34 @@ fieldset.frage { border: 0; min-width: 0; }
 [aria-checked=true] .schalter { background: var(--neon); }
 [aria-checked=true] .schalter::after { transform: translateX(22px); background: #000; }
 #glocke:disabled { opacity: .6; }
+
+/* Ich komme */
+.zusage { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; }
+.zusage button { min-height: 44px; padding: 0 18px; border-radius: 22px; font-weight: 700; border: 2px solid var(--neon); color: #fff; }
+.zusage button[aria-pressed=true] { background: var(--neon); color: #000; }
+.zusage button:disabled { opacity: .6; }
+.zeile .zusage small { margin: 0; }
+.konfetti { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+.konfetti i { position: absolute; top: -16px; width: 9px; height: 15px; border-radius: 2px; animation: fall 1.9s cubic-bezier(.3, .1, .7, 1) both; }
+@keyframes fall { to { transform: translate(var(--weg), 105vh) rotate(var(--dreh)); opacity: .5; } }
+
+/* Teilen, Gebet, Live */
+#vers-teilen { margin-left: 14px; }
+.vers-bild img { max-height: 58dvh; width: auto; max-width: 100%; margin: 0 auto 14px; }
+.gebet { margin-top: 22px; }
+.gebet svg { flex: none; width: 32px; height: 32px; color: var(--pink); }
+.gebet + .website { margin-top: 4px; }
+.hilfe { margin-top: 28px; padding: 16px; border-radius: 18px; border: 1px solid var(--linie); }
+.hilfe p { color: var(--leise); font-size: 15px; }
+.hilfe > a { display: flex; align-items: center; min-height: 44px; font-weight: 700; }
+.live-karte { border-color: var(--pink); margin-bottom: 6px; }
+.live-punkt { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--pink); animation: puls 1.4s infinite; }
+@keyframes puls { 50% { box-shadow: 0 0 0 9px rgba(222, 93, 147, .22); } }
+@media (prefers-reduced-motion: reduce) { .live-punkt { animation: none; } }
+.live-zahl { color: var(--leise); font-size: 14px; }
+.live-frage h3 { font-size: 24px; line-height: 1.25; margin: 8px 0 16px; overflow-wrap: anywhere; }
+.live-ergebnis { margin-top: 24px; }
+.live-ergebnis.ist-wolke { height: min(52dvh, 420px); border-radius: 22px; background: var(--flaeche); }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#umfrage-blatt .antwort + .fehler { margin-top: 14px; }
+#umfrage-blatt .fehler:empty + .knopf { margin-top: 14px; }

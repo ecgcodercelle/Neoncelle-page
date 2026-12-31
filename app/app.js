@@ -657,6 +657,8 @@ const ADMIN_SEITEN = [
   ['texte', '../admin-bibelverse.html', 'Bibelverse bearbeiten'],
   ['galerie', '../editor.html', 'Galerie anordnen'],
   ['fotos', '../admin-fotos.html', 'Fotos freigeben'],
+  ['umfrage', '../admin-live.html', 'Live-Fragen'],
+  ['gebete', '../admin-gebete.html', 'Gebetsanliegen'],
   ['admins', '../admin-konten.html', 'Konten und Rechte']
 ];
 

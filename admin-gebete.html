@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Gebetsanliegen</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .mm { max-width: 860px; margin: 0 auto; padding: 120px 20px 60px; color: #fff; }
+    .mm h1 { font-size: 1.9rem; margin-bottom: 20px; }
+    .mm-karte { background: #111; border: 1px solid #2a2a2a; border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+    .mm-karte h2 { margin: 0 0 12px; color: #D7EC2D; font-size: 1.25rem; }
+    .mm p { color: #bbb; line-height: 1.5; margin-bottom: 14px; }
+    .mm label { display: block; font-weight: 600; margin-bottom: 14px; }
+    .mm input, .mm select, .mm textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1a1a1a; color: #fff; font: inherit; }
+    .mm-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-knopf { min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .mm-knopf.haupt { background: #D7EC2D; color: #000; border-color: #D7EC2D; }
+    .mm-knopf.weg { color: #ff8fa3; }
+    .mm-knopf:disabled { opacity: .5; }
+    .mm-worte { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+    .mm-worte button { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; cursor: pointer; }
+    .mm-worte .gesperrt { text-decoration: line-through; opacity: .6; }
+    .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
+    .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
+    .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    #meldung { color: #ff8fa3; } #meldung:empty { display: none; }
+    @media (max-width: 480px) { .mm { padding: 100px 12px 40px; } }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="gebete"></script>
+  <main class="mm">
+    <h1>Gebetsanliegen 🙏</h1>
+    <p>Behandle alles vertraulich: nicht weitererzählen und keine Bildschirmfotos. Schreibt jemand von Gewalt oder davon, sich etwas anzutun, dann hol sofort die Hauptleitung dazu. Anliegen werden nach 90 Tagen gelöscht.</p>
+    <p id="meldung" role="alert"></p>
+    <section class="mm-karte"><h2>Offen</h2><div id="offen"></div></section>
+    <section class="mm-karte"><h2>Dafür wurde gebetet</h2><div id="fertig"></div></section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const el = (tag, eig = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), eig); e.append(...kinder.filter(k => k !== null)); return e; };
+    const melde = t => { $('#meldung').textContent = t; };
+    async function tu(anfrage) { // meldet Fehler und lädt danach neu
+      melde('');
+      const { error } = await anfrage;
+      if (error) melde(/schema cache|does not exist|permission denied/.test(error.message) ? 'Die Datenbank ist noch nicht vorbereitet (supabase/mitmachen.sql).' : 'Das hat nicht geklappt: ' + error.message);
+      await laden();
+      return !error;
+    }
+
+    async function laden() {
+      const { data, error } = await sb.from('gebete').select('*').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(500);
+      if (error) { melde('Laden fehlgeschlagen. Wurde supabase/mitmachen.sql ausgeführt?'); return; }
+      for (const [ziel, liste] of [['#offen', data.filter(g => !g.gebetet)], ['#fertig', data.filter(g => g.gebetet)]]) {
+        $(ziel).replaceChildren(...(liste.length ? liste.map(zeile) : [el('p', { textContent: 'Nichts da.' })]));
+      }
+    }
+    const zeile = g => el('article', { className: 'mm-zeile' },
+      el('small', { textContent: `${g.name || 'Ohne Namen'} · ${new Date(g.erstellt_am).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })}` }),
+      el('p', { className: 'text', textContent: g.text }),
+      el('div', { className: 'mm-knoepfe' },
+        el('button', { type: 'button', className: 'mm-knopf' + (g.gebetet ? '' : ' haupt'), textContent: g.gebetet ? 'Wieder öffnen' : 'Dafür gebetet', onclick: () => tu(sb.from('gebete').update({ gebetet: !g.gebetet }).eq('id', g.id)) }),
+        el('button', { type: 'button', className: 'mm-knopf weg', textContent: 'Löschen', onclick: () => { if (confirm('Dieses Anliegen endgültig löschen?')) tu(sb.from('gebete').delete().eq('id', g.id)); } })));
+    const starten = laden;
+    if (window.ADMIN_INFO) starten(); else document.addEventListener('admin-angemeldet', starten);
+  </script>
+</body>
+</html>
