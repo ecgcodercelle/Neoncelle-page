@@ -15,9 +15,18 @@ const BUCKET = "medien";
 const SB_KONFIGURIERT = !SUPABASE_URL.startsWith('HIER') && !SUPABASE_ANON_KEY.startsWith('HIER');
 
 // Anmeldung nur pro Browser-Tab (sessionStorage) — wer den Tab schließt, ist abgemeldet.
+// Ausnahme Handy-App (app/): dort bleibt man angemeldet, bis man auf "Abmelden" tippt.
+// Admin-Seiten auf demselben Gerät übernehmen diese Anmeldung.
+const ANMELDUNG_SPEICHER = (() => {
+    try {
+        const schluessel = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+        if (window.IST_ADMIN_APP || localStorage.getItem(schluessel)) return window.localStorage;
+    } catch (e) { /* privater Modus */ }
+    return window.sessionStorage;
+})();
 const sb = (SB_KONFIGURIERT && window.supabase)
     ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true }
+        auth: { storage: ANMELDUNG_SPEICHER, persistSession: true, autoRefreshToken: true }
     })
     : null;
 

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Neon Celle Admin</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NEON Admin">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <section id="login" class="login" hidden>
+    <img src="icon-192.png" alt="NEON" width="150" height="150">
+    <h1>Admin</h1>
+    <form id="login-form">
+      <label class="feld"><span>E-Mail</span>
+        <input type="email" name="email" autocomplete="username" autocapitalize="none" required></label>
+      <label class="feld"><span>Passwort</span>
+        <input type="password" name="passwort" autocomplete="current-password" required></label>
+      <p class="fehler" role="alert"></p>
+      <button class="knopf voll">Anmelden</button>
+    </form>
+  </section>
+
+  <div id="haupt" hidden>
+    <header>
+      <h1 id="titel"></h1>
+      <button id="menue-knopf" class="rund" aria-label="Menü">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+      </button>
+    </header>
+    <main id="inhalt"></main>
+    <button id="neu" class="neu" aria-label="Neuer Eintrag">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <nav id="tabs" aria-label="Bereiche">
+      <button data-tab="termine"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Termine</button>
+      <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Team</button>
+      <button data-tab="galerie"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-4 3 2 4-4 5 5"/></svg>Galerie</button>
+      <button data-tab="umfragen"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Umfragen</button>
+      <button data-tab="faq"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .8-1 1.7M12 17v.01"/></svg>FAQ</button>
+    </nav>
+  </div>
+
+  <dialog id="blatt" class="blatt"></dialog>
+  <div id="meldung" class="meldung" role="status"></div>
+  <script>window.IST_ADMIN_APP = true;</script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+  <script src="../config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
