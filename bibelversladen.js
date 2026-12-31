@@ -41,6 +41,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 document.getElementById('bible-text').textContent = todaysVerse.verse;
                 document.getElementById('bible-ref').textContent = todaysVerse.reference;
 
+                const teilen = document.getElementById('vers-teilen');
+                teilen.hidden = false;
+                teilen.onclick = () => versTeilen({ vers: todaysVerse.verse, stelle: todaysVerse.reference }, 'logo_ohne_text.png');
+
                 // Like-Zustand für den geladenen Vers initialisieren
                 setupLikeSystem();
             }

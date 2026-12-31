@@ -141,6 +141,9 @@
             <button id="like-trigger" class="bible-like-btn">
                 Gefällt mir <span id="heart-icon" class="bible-heart">❤️</span> (<span id="like-count">0</span>)
             </button>
+            <button type="button" id="vers-teilen" class="bible-like-btn" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Teilen
+            </button>
         </div>
     </div>
   </section>
@@ -231,6 +234,8 @@
   <script src="lifeplan.js"></script>
   <script src="kalender-abo.js"></script>
  
+  <dialog id="blatt" class="teilen-fenster" aria-label="Vers teilen"></dialog>
+  <script src="handy/vers-teilen.js"></script>
   <script src="bibelversladen.js"></script>
   <script src="script_galerie.js"></script>
   <script src="team.js"></script>
