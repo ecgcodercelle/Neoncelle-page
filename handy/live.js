@@ -41,7 +41,7 @@ window.neonLive = function (o) {
       return;
     }
     const meine = (speicher.lies('live') || {})[r.id];
-    const stand = r.id + '|' + r.offen + '|' + !!meine;
+    const stand = r.id + '|' + r.offen + '|' + !!meine + '|' + r.endet;
     if (liveRunde !== stand) { liveRunde = stand; liveFormular(oben, r, meine); }
     $('.live-zahl', liveBlatt).textContent = r.teilnehmer === 1 ? '1 macht mit' : `${r.teilnehmer} machen mit`;
     unten.hidden = !meine && r.offen && nurSehen !== r.id; // erst antworten, dann schauen, außer man will nur zusehen
@@ -49,7 +49,8 @@ window.neonLive = function (o) {
     if (!unten.hidden) liveErgebnis(unten, r);
   }
   function liveFormular(ziel, r, meine) {
-    const titel = `<h3>${esc(r.frage)}</h3>`;
+    const ende = r.endet && r.offen ? `<p class="live-ende">Offen bis ${new Date(r.endet).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} Uhr</p>` : '';
+    const titel = `<h3>${esc(r.frage)}</h3>${ende}`;
     if (!r.offen) { ziel.innerHTML = titel + '<p class="umfrage-text">Die Antworten sind geschlossen.</p>'; return; }
     if (meine) {
       ziel.innerHTML = `${titel}<p class="umfrage-text">Deine Antwort: <b>${meine.map(esc).join(', ')}</b></p><button type="button" class="knopf zweit">Antwort ändern</button>`;
@@ -58,6 +59,7 @@ window.neonLive = function (o) {
     }
     ziel.innerHTML = `${titel}<form>${r.art === 'auswahl'
       ? `<fieldset class="frage"><legend class="nur-vorlesen">Antworten</legend>${r.optionen.map(o => `<label class="antwort"><input type="radio" name="w" value="${esc(o)}" required><span>${esc(o)}</span></label>`).join('')}</fieldset>`
+      : r.art === 'frei' ? '<label class="feld"><span>Deine Antwort</span><textarea name="w" rows="4" maxlength="200" required></textarea><small>Höchstens 200 Zeichen. Alle können sie lesen, also schreib bitte keine Namen oder Telefonnummern.</small></label>'
       : [1, 2, 3].map(i => `<label class="feld"><span>${i === 1 ? 'Dein Wort' : i + '. Wort (freiwillig)'}</span><input name="w" maxlength="25" autocomplete="off" enterkeyhint="${i === 3 ? 'send' : 'next'}"${i === 1 ? ' required' : ''}></label>`).join('')}
       <p class="fehler" role="alert"></p><button class="knopf voll">Absenden</button>${nurSehen === r.id ? '' : '<button type="button" class="knopf zweit voll nur-sehen">Nur Ergebnis ansehen</button>'}</form>`;
     const form = $('form', ziel);
@@ -66,7 +68,7 @@ window.neonLive = function (o) {
     form.onsubmit = async e => {
       e.preventDefault();
       const worte = new FormData(form).getAll('w').map(w => w.trim()).filter(Boolean), knopf = $('.knopf', form), fehler = $('.fehler', form);
-      if (!worte.length) { fehler.textContent = 'Schreib bitte mindestens ein Wort.'; return; }
+      if (!worte.length) { fehler.textContent = 'Schreib bitte etwas rein.'; return; }
       knopf.disabled = true;
       const { error } = await sb.rpc('live_antworten_senden', { p_runde: r.id, p_geraet: geraet(), p_worte: worte }).then(x => x, err => ({ error: err }));
       knopf.disabled = false;

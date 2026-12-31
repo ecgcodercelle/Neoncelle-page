@@ -28,6 +28,11 @@
     .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
     .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
     .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    .mm [hidden] { display: none; }
+    .mm .ende { border: 0; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .mm .ende legend { font-weight: 600; margin-bottom: 6px; }
+    .mm .ende input { width: auto; margin: 0; color-scheme: dark; }
+    .mm-worte button { text-align: left; overflow-wrap: anywhere; max-width: 100%; }
     #meldung { color: #ff8fa3; } #meldung:empty { display: none; }
     @media (max-width: 480px) { .mm { padding: 100px 12px 40px; } }
   </style>
@@ -45,6 +50,7 @@
       <p id="jetzt-frage" style="color:#fff;font-size:1.2rem;font-weight:700"></p>
       <p id="jetzt-info"></p>
       <div id="jetzt-worte" class="mm-worte"></div>
+      <form id="ende-form"><fieldset class="ende"><legend>Schließt am</legend><input type="date" name="tag" aria-label="Datum"><input type="time" name="zeit" aria-label="Uhrzeit"><button class="mm-knopf">Datum speichern</button></fieldset></form>
       <div class="mm-knoepfe">
         <a class="mm-knopf haupt" href="live.html" target="_blank" rel="noopener">Beamer-Ansicht öffnen</a>
         <button type="button" class="mm-knopf" id="zu"></button>
@@ -55,8 +61,9 @@
       <h2>Neue Frage</h2>
       <form id="neu">
         <label>Frage<input name="frage" maxlength="200" required placeholder="Wofür bist du dankbar?"></label>
-        <label>Art<select name="art"><option value="wolke">Wortwolke (jeder schreibt bis zu 3 Wörter)</option><option value="auswahl">Abstimmung (jeder wählt eine Antwort)</option></select></label>
-        <label id="opt" hidden>Antworten, eine pro Zeile (2 bis 8)<textarea name="optionen" rows="4"></textarea></label>
+        <label>Art<select name="art"><option value="wolke">Wortwolke (jeder schreibt bis zu 3 Wörter)</option><option value="frei">Freie Antworten (jeder schreibt einen eigenen Satz)</option><option value="auswahl">Abstimmung (jeder wählt eine Antwort)</option></select></label>
+        <label id="opt" hidden>Antworten zum Auswählen, eine pro Zeile (2 bis 8)<textarea name="optionen" rows="4"></textarea></label>
+        <fieldset class="ende"><legend>Schließt am (freiwillig)</legend><input type="date" name="tag" aria-label="Datum"><input type="time" name="zeit" value="23:59" aria-label="Uhrzeit"></fieldset>
         <button class="mm-knopf haupt">Jetzt starten</button>
       </form>
     </section>
@@ -69,33 +76,49 @@
     async function tu(anfrage) { // meldet Fehler und lädt danach neu
       melde('');
       const { error } = await anfrage;
-      if (error) melde(/schema cache|does not exist|permission denied/.test(error.message) ? 'Die Datenbank ist noch nicht vorbereitet (supabase/mitmachen.sql).' : 'Das hat nicht geklappt: ' + error.message);
+      if (error) melde(/schema cache|does not exist|permission denied|check constraint/.test(error.message) ? 'Die Datenbank ist noch nicht vorbereitet (supabase/mitmachen.sql noch einmal ausführen).' : 'Das hat nicht geklappt: ' + error.message);
       await laden();
       return !error;
     }
 
-    let aktuell = null, uhr = null;
+    let aktuell = null, uhr = null, endeStand = null;
+    const vorbei = r => r.endet_am && new Date(r.endet_am) <= new Date();
+    const zwei = n => String(n).padStart(2, '0');
+    // Datum und Uhrzeit aus einem Formular: null = kein Ende, undefined = Fehler (schon gemeldet)
+    function endeLesen(f) {
+      if (!f.elements.tag.value) return null;
+      const d = new Date(f.elements.tag.value + 'T' + (f.elements.zeit.value || '23:59'));
+      if (!(d > new Date())) { melde('Das Schließdatum muss in der Zukunft liegen.'); return undefined; }
+      return d.toISOString();
+    }
     async function laden() {
       clearTimeout(uhr);
       const [runden, stand] = await Promise.all([
         sb.from('live_runden').select('*').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(50),
         sb.rpc('live_stand', { p_site: SITE })]);
       if (runden.error || stand.error) { melde('Laden fehlgeschlagen. Wurde supabase/mitmachen.sql ausgeführt?'); uhr = setTimeout(laden, 8000); return; }
-      aktuell = runden.data.find(r => r.aktiv) || null;
+      aktuell = runden.data.find(r => r.aktiv && !vorbei(r)) || null;
       const s = stand.data && aktuell && stand.data.id === aktuell.id ? stand.data : null;
       $('#jetzt').hidden = !aktuell;
       if (aktuell) {
         $('#jetzt-frage').textContent = aktuell.frage;
-        $('#jetzt-info').textContent = `${s ? s.teilnehmer : 0} machen mit. ` + (aktuell.art === 'wolke' ? 'Tippe auf ein Wort, um es auszublenden oder wieder zu zeigen.' : '');
+        $('#jetzt-info').textContent = `${s ? s.teilnehmer : 0} machen mit. ` + (aktuell.art === 'auswahl' ? '' : `Tippe auf ${aktuell.art === 'frei' ? 'eine Antwort, um sie' : 'ein Wort, um es'} auszublenden oder wieder zu zeigen.`);
         $('#zu').textContent = aktuell.offen ? 'Antworten schließen' : 'Antworten wieder öffnen';
+        const stand = aktuell.id + '|' + aktuell.endet_am;
+        if (endeStand !== stand) { // nicht überschreiben, während man tippt
+          endeStand = stand;
+          const f = $('#ende-form'), d = aktuell.endet_am ? new Date(aktuell.endet_am) : null;
+          f.elements.tag.value = d ? `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}` : '';
+          f.elements.zeit.value = d ? `${zwei(d.getHours())}:${zwei(d.getMinutes())}` : '23:59';
+        }
         const worte = s ? s.worte : [];
-        const wort = (text, weg) => el('button', { type: 'button', className: weg ? 'gesperrt' : '', textContent: text, ariaLabel: `${text} ${weg ? 'wieder zeigen' : 'ausblenden'}`, onclick: () => sperren(text.replace(/ \(\d+\)$/, ''), !weg) });
-        $('#jetzt-worte').replaceChildren(...(aktuell.art === 'wolke'
-          ? [...worte.map(w => wort(`${w.w} (${w.n})`, false)), ...aktuell.gesperrt.map(w => wort(w, true))]
+        const wort = (text, weg, roh = text) => el('button', { type: 'button', className: weg ? 'gesperrt' : '', textContent: text, ariaLabel: `${text} ${weg ? 'wieder zeigen' : 'ausblenden'}`, onclick: () => sperren(roh, !weg) });
+        $('#jetzt-worte').replaceChildren(...(aktuell.art !== 'auswahl'
+          ? [...worte.map(w => wort(aktuell.art === 'frei' && w.n === 1 ? w.w : `${w.w} (${w.n})`, false, w.w)), ...aktuell.gesperrt.map(w => wort(w, true))]
           : aktuell.optionen.map(o => el('span', { textContent: `${o}: ${(worte.find(w => w.w === o) || { n: 0 }).n}` }))));
         uhr = setTimeout(laden, 3000);
       }
-      const alte = runden.data.filter(r => !r.aktiv);
+      const alte = runden.data.filter(r => r !== aktuell);
       $('#alte').replaceChildren(...(alte.length ? alte.map(r => el('div', { className: 'mm-zeile' },
         el('p', { className: 'text', textContent: r.frage }),
         el('div', { className: 'mm-knoepfe' },
@@ -108,6 +131,11 @@
     }
     $('#zu').onclick = () => tu(sb.from('live_runden').update({ offen: !aktuell.offen }).eq('id', aktuell.id));
     $('#ende').onclick = () => tu(sb.rpc('live_zeigen', { p_site: SITE, p_runde: null }));
+    $('#ende-form').onsubmit = e => {
+      e.preventDefault();
+      const endet_am = endeLesen(e.target);
+      if (endet_am !== undefined) tu(sb.from('live_runden').update({ endet_am }).eq('id', aktuell.id));
+    };
     const form = $('#neu');
     form.elements.art.onchange = () => { $('#opt').hidden = form.elements.art.value !== 'auswahl'; };
     form.onsubmit = async e => {
@@ -116,9 +144,11 @@
       const optionen = art === 'auswahl' ? [...new Set(form.elements.optionen.value.split('\n').map(o => o.trim().replace(/\s+/g, ' ')).filter(Boolean))] : [];
       if (!frage) return melde('Schreib bitte eine Frage.');
       if (art === 'auswahl' && (optionen.length < 2 || optionen.length > 8 || optionen.some(o => o.length > 80))) return melde('Schreib 2 bis 8 Antworten mit höchstens 80 Zeichen, jede in eine eigene Zeile.');
+      const endet_am = endeLesen(form);
+      if (endet_am === undefined) return;
       const knopf = form.querySelector('button');
       knopf.disabled = true;
-      const { data, error } = await sb.from('live_runden').insert({ site: SITE, art, frage, optionen }).select('id').single();
+      const { data, error } = await sb.from('live_runden').insert({ site: SITE, art, frage, optionen, ...(endet_am && { endet_am }) }).select('id').single();
       const ok = await tu(error ? Promise.resolve({ error }) : sb.rpc('live_zeigen', { p_site: SITE, p_runde: data.id }));
       knopf.disabled = false;
       if (ok) { form.reset(); $('#opt').hidden = true; scrollTo(0, 0); }

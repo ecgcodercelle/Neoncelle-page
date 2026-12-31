@@ -20,22 +20,29 @@ create table if not exists public.gebete (
 create table if not exists public.live_runden (
   id bigint generated always as identity primary key,
   site text not null default 'neon',
-  art text not null check (art in ('wolke', 'auswahl')),
+  art text not null,
   frage text not null check (length(frage) between 1 and 200),
   optionen text[] not null default '{}',
   gesperrt text[] not null default '{}',   -- ausgeblendete Wörter, klein geschrieben
   aktiv boolean not null default false,    -- wird gerade gezeigt
   offen boolean not null default true,     -- nimmt Antworten an
-  erstellt_am timestamptz not null default now(),
-  check (art = 'wolke' or cardinality(optionen) between 2 and 8)
+  erstellt_am timestamptz not null default now()
 );
 create unique index if not exists live_nur_eine on public.live_runden (site) where aktiv;
 create table if not exists public.live_antworten (
   runde_id bigint not null references public.live_runden (id) on delete cascade,
   geraet uuid not null,
-  wort text not null check (length(wort) between 1 and 80),
+  wort text not null,
   primary key (runde_id, geraet, wort)
 );
+-- Nachtrag: Schließdatum und freie Antworten (auch für schon vorhandene Tabellen)
+alter table public.live_runden add column if not exists endet_am timestamptz;
+alter table public.live_antworten add column if not exists erstellt_am timestamptz not null default now();
+alter table public.live_runden drop constraint if exists live_runden_art_check, drop constraint if exists live_runden_check;
+alter table public.live_runden add constraint live_runden_art_check check (art in ('wolke', 'auswahl', 'frei')),
+  add constraint live_runden_check check (art <> 'auswahl' or cardinality(optionen) between 2 and 8);
+alter table public.live_antworten drop constraint if exists live_antworten_wort_check;
+alter table public.live_antworten add constraint live_antworten_wort_check check (length(wort) between 1 and 200);
 
 -- ---------- Rechte ----------
 alter table public.event_zusagen enable row level security;
@@ -74,13 +81,15 @@ end $$;
 -- ---------- Funktionen für die App (ohne Anmeldung) ----------
 create or replace function public.live_stand(p_site text) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', l.id, 'art', l.art, 'frage', l.frage, 'optionen', l.optionen, 'offen', l.offen,
+  select jsonb_build_object('id', l.id, 'art', l.art, 'frage', l.frage, 'optionen', l.optionen, 'offen', l.offen, 'endet', l.endet_am,
     'teilnehmer', (select count(distinct a.geraet) from public.live_antworten a where a.runde_id = l.id),
-    'worte', coalesce((select jsonb_agg(jsonb_build_object('w', x.w, 'n', x.n) order by x.n desc, x.w) from (
-        select mode() within group (order by a.wort) as w, count(*) as n from public.live_antworten a
+    'worte', coalesce((select jsonb_agg(jsonb_build_object('w', x.w, 'n', x.n) order by x.neu desc nulls last, x.n desc, x.w) from (
+        -- freie Antworten: neueste zuerst, sonst häufigste zuerst
+        select mode() within group (order by a.wort) as w, count(*) as n, case when l.art = 'frei' then max(a.erstellt_am) end as neu
+        from public.live_antworten a
         where a.runde_id = l.id and lower(a.wort) <> all (l.gesperrt)
-        group by lower(a.wort) order by 2 desc, 1 limit 80) x), '[]'::jsonb))
-  from public.live_runden l where l.site = p_site and l.aktiv
+        group by lower(a.wort) order by 3 desc nulls last, 2 desc, 1 limit 80) x), '[]'::jsonb))
+  from public.live_runden l where l.site = p_site and l.aktiv and (l.endet_am is null or l.endet_am > now())
 $$;
 
 create or replace function public.app_stand(p_site text) returns jsonb
@@ -89,7 +98,7 @@ language sql stable security definer set search_path = '' as $$
     'zusagen', coalesce((select jsonb_object_agg(z.event_id, z.n) from (
         select e.id as event_id, count(*) as n from public.event_zusagen v join public.events e on e.id = v.event_id
         where e.site = p_site group by e.id) z), '{}'::jsonb),
-    'live', (select jsonb_build_object('id', l.id, 'frage', l.frage) from public.live_runden l where l.site = p_site and l.aktiv and l.offen))
+    'live', (select jsonb_build_object('id', l.id, 'frage', l.frage) from public.live_runden l where l.site = p_site and l.aktiv and l.offen and (l.endet_am is null or l.endet_am > now())))
 $$;
 
 create or replace function public.zusage_setzen(p_event bigint, p_geraet uuid, p_dabei boolean) returns bigint
@@ -125,7 +134,7 @@ create or replace function public.live_antworten_senden(p_runde bigint, p_geraet
 language plpgsql security definer set search_path = '' as $$
 declare l public.live_runden; w text[];
 begin
-  select * into l from public.live_runden where id = p_runde and aktiv and offen for share;
+  select * into l from public.live_runden where id = p_runde and aktiv and offen and (endet_am is null or endet_am > now()) for share;
   if not found then raise exception 'Diese Frage ist schon beendet.'; end if;
   if p_geraet is null then raise exception 'Kennung fehlt.'; end if;
   select array_agg(x) into w from (
@@ -134,7 +143,9 @@ begin
   if w is null then raise exception 'Schreib bitte mindestens ein Wort.'; end if;
   if l.art = 'auswahl' then
     if cardinality(w) <> 1 or w[1] <> all (l.optionen) then raise exception 'Bitte eine Antwort wählen.'; end if;
-  elsif cardinality(w) > 3 or exists (select 1 from unnest(w) x where length(x) > 25) then
+  elsif l.art = 'frei' and (cardinality(w) <> 1 or length(w[1]) > 200) then
+    raise exception 'Höchstens 200 Zeichen.';
+  elsif l.art = 'wolke' and (cardinality(w) > 3 or exists (select 1 from unnest(w) x where length(x) > 25)) then
     raise exception 'Höchstens 3 Antworten mit je 25 Zeichen.';
   elsif exists (select 1 from unnest(w) x where lower(x) ~ '(fick|fotze|hurensohn|nutte|wichs|schlampe|missgeburt|bastard|arschloch|penis|porno|nigg|hitler|fuck|bitch|https?:|www\.)') then
     raise exception 'Bitte nimm ein anderes Wort.';
@@ -153,7 +164,8 @@ language plpgsql security invoker set search_path = '' as $$
 begin
   update public.live_runden set aktiv = false where site = p_site and aktiv and id is distinct from p_runde;
   if p_runde is not null then
-    update public.live_runden set aktiv = true, offen = true where site = p_site and id = p_runde;
+    update public.live_runden set aktiv = true, offen = true,
+      endet_am = case when endet_am > now() then endet_am end where site = p_site and id = p_runde;
     if not found then raise exception 'Kein Zugriff.'; end if;
   end if;
 end $$;
@@ -171,6 +183,7 @@ select cron.schedule('neon-aufraeumen', '30 2 * * *', $$
   delete from public.gebete where erstellt_am < now() - interval '90 days';
   delete from public.event_zusagen v where v.erstellt_am < now() - interval '30 days' and not exists (
     select 1 from public.events e where e.id = v.event_id and left(coalesce(nullif(e.end_datum::text, ''), e.datum::text), 10) >= to_char(now(), 'YYYY-MM-DD'));
+  update public.live_runden set aktiv = false where aktiv and endet_am < now();
   delete from public.live_runden where not aktiv and erstellt_am < now() - interval '180 days';
 $$);
 notify pgrst, 'reload schema';

@@ -19,7 +19,7 @@
 .live-fenster p { color: #d0d0d0; margin: 0 0 16px; }
 .live-fenster .feld { display: block; margin-bottom: 16px; }
 .live-fenster .feld > span { display: block; margin-bottom: 6px; font-weight: 600; }
-.live-fenster .feld input { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #777; border-radius: 14px; background: #1c1c1f; color: #fff; font: inherit; font-size: 16px; }
+.live-fenster .feld input, .live-fenster .feld textarea { display: block; width: 100%; min-height: 50px; padding: 12px 14px; border: 1px solid #777; border-radius: 14px; background: #1c1c1f; color: #fff; font: inherit; font-size: 16px; }
 .live-fenster :focus-visible { outline: 2px solid #d7ec2d; outline-offset: 2px; }
 .live-fenster .frage { border: 0; padding: 0; margin: 0 0 14px; }
 .live-fenster .antwort { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; overflow-wrap: anywhere; }
@@ -36,3 +36,6 @@
 .live-fenster .live-ergebnis { margin-top: 22px; }
 .live-fenster .live-ergebnis.ist-wolke { height: min(48dvh, 420px); border-radius: 20px; background: #1a1a1d; }
 .live-fenster .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.live-fenster .feld textarea { resize: vertical; }
+.live-fenster .feld small { display: block; margin-top: 5px; color: #b5b5b5; }
+.live-fenster .live-ende { margin-top: -8px; font-size: .95rem; }

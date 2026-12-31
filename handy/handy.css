@@ -118,3 +118,4 @@ fieldset.frage { border: 0; min-width: 0; }
 #umfrage-blatt .antwort + .fehler { margin-top: 14px; }
 #umfrage-blatt .fehler:empty + .knopf { margin-top: 14px; }
 .nur-sehen { margin-top: 10px; }
+.live-ende { color: var(--leise); font-size: 15px; margin: -8px 0 16px; }
