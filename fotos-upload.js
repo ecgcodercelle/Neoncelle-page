@@ -41,6 +41,9 @@ function mainView(auto) {
   const pick = h("input", { type: "file", accept: "image/*,video/*", multiple: true, class: "mw-file", id: "pick" });
   const list = h("div", { class: "mw-files" });
   const status = h("p", { class: "mw-msg" });
+  const ok = h("input", { type: "checkbox", id: "einverstanden", style: "width:22px;height:22px;flex-shrink:0;margin:0" });
+  const okZeile = h("label", { for: "einverstanden", style: "display:flex;gap:12px;align-items:flex-start;text-align:left;margin:16px 0;line-height:1.45" }, ok,
+    h("span", {}, "Alle auf den Bildern sind einverstanden, dass sie hochgeladen und bei Neon gezeigt werden. Bei unter 16-Jährigen auch die Eltern. ", h("a", { href: "datenschutz.html", target: "_blank", style: "color:var(--accent-pink)" }, "Datenschutz")));
   const go = h("button", { class: "mw-btn", type: "button", disabled: true }, "Hochladen");
   let files = [];
 
@@ -69,6 +72,7 @@ function mainView(auto) {
     const nm = name.value.trim();
     status.className = "mw-msg"; status.textContent = "";
     if (!nm) { status.textContent = "Bitte gib deinen Namen an."; status.className = "mw-msg err"; name.focus(); return; }
+    if (!ok.checked) { status.textContent = "Bitte bestätige, dass alle auf den Bildern einverstanden sind."; status.className = "mw-msg err"; ok.focus(); return; }
     store.set("mw_name", nm); go.disabled = true; pick.disabled = true;
     let okCount = 0, pending = false;
     for (const f of files.filter(x => !x.done && !x.error)) {
@@ -84,15 +88,15 @@ function mainView(auto) {
       f.busy = false; draw();
     }
     pick.disabled = false;
-    if (okCount) { status.className = "mw-msg ok"; status.textContent = pending ? "Danke! Dein Upload wird kurz geprüft und erscheint dann auf der Wand. 🎉" : "Danke! Dein Upload erscheint gleich auf der Wand. 🎉"; files = files.filter(f => !f.done); if (!files.length) caption.value = ""; draw(); }
+    if (okCount) { status.className = "mw-msg ok"; status.textContent = pending ? "Danke! Dein Upload wird kurz geprüft und erscheint dann auf der Wand. 🎉" : "Danke! Dein Upload erscheint gleich auf der Wand. 🎉"; files = files.filter(f => !f.done); if (!files.length) { caption.value = ""; ok.checked = false; } draw(); }
   });
 
   app.replaceChildren(
     h("h1", {}, "Zeig uns deine Bilder & Videos"),
-    h("p", { class: "hint" }, " Dein Name steht beim hochgeladennen bild so wie das ergeines/die beschreibung."),
+    h("p", { class: "hint" }, "Dein Name und die Beschreibung werden zusammen mit dem Bild gezeigt."),
     name, caption,
     h("label", { class: "mw-drop", for: "pick" }, h("span", { class: "big" }, "＋"), "Fotos oder Videos auswählen", h("small", {}, `bis zu ${MAX_FILES} Dateien · Videos max. 50 MB`)), pick,
-    list, go, status);
+    list, okZeile, go, status);
   draw();
 }
 

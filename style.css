@@ -917,3 +917,10 @@ section, .section, .navbar.scrolled {
 .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
 .footer-link { color: var(--accent-pink); }
 .events-actions { text-align: center; margin-top: 24px; }
+
+/* Treffpunkt auf der Startseite */
+.hero-treffpunkt { position: relative; z-index: 2; text-align: center; line-height: 1.6; margin-bottom: 40px; }
+.hero-treffpunkt p { margin-bottom: 16px; }
+#home.hero { padding-top: 90px; box-sizing: border-box; }
+.hero-treffpunkt { margin-bottom: 24px; }
+#home .hero-sub { margin-bottom: 20px; }

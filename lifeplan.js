@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (monthGroups.length > 0) {
         // 1) Gruppe suchen, die exakt zu Monat/Jahr von HEUTE passt
         passenderMonatIdx = monthGroups.findIndex(
-          g => g.year === now.getFullYear() && g.month === now.getMonth()
+          g => g.year === now.getFullYear() && g.month === now.getMonth() && g.events.some(ev => !istVorbei(ev))
         );
 
         // 2) Falls im aktuellen Monat nichts ansteht: nächste ZUKÜNFTIGE Gruppe nehmen
@@ -126,7 +126,8 @@ document.addEventListener('DOMContentLoaded', () => {
       targetElement.innerHTML = `
         <div class="lp-empty">
           <div class="lp-empty-icon">📅</div>
-          <p>Keine kommenden Events eingetragen.</p>
+          <p><strong>Jeden Freitag um 19 Uhr</strong><br/>Königsberger Straße 47, 29225 Celle</p>
+          <p>Besondere Events stehen hier, sobald sie feststehen. Ob wir uns in den Ferien treffen, erfährst du auf <a href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener" style="color:var(--accent-pink)">Instagram</a>.</p>
         </div>`;
       return;
     }
@@ -375,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
       card.innerHTML = `
         <div class="month-card-name">${MONTHS_LONG[m]}</div>
         <div class="month-card-count">${monthEvents.length}</div>
-        <div class="month-card-label">Event${monthEvents.length === 1 ? '' : 'e'}</div>
+        <div class="month-card-label">Event${monthEvents.length === 1 ? '' : 's'}</div>
         ${monthEvents.length ? `<div class="month-card-events">
           ${monthEvents.slice(0, 3).map(ev => `<div class="month-event-pill">${esc(ev.title)}</div>`).join('')}
           ${monthEvents.length > 3 ? `<div class="month-event-pill">+${monthEvents.length - 3} weitere</div>` : ''}

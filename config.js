@@ -84,7 +84,24 @@ function bildUrl(wert) {
 }
 
 // Bild hochladen nach <SITE>/<thema>/bilder/<sauberer-name>; gibt den Storage-Pfad zurück
+// Große Fotos vor dem Hochladen verkleinern, damit die Website schnell bleibt
+async function bildVerkleinern(datei) {
+    if (!/^image\/(jpeg|png|webp)$/.test(datei.type) || datei.size < 600 * 1024) return datei;
+    try {
+        const bild = await createImageBitmap(datei, { imageOrientation: 'from-image' });
+        const faktor = Math.min(1, 1600 / Math.max(bild.width, bild.height));
+        const flaeche = document.createElement('canvas');
+        flaeche.width = Math.round(bild.width * faktor);
+        flaeche.height = Math.round(bild.height * faktor);
+        flaeche.getContext('2d').drawImage(bild, 0, 0, flaeche.width, flaeche.height);
+        const blob = await new Promise(fertig => flaeche.toBlob(fertig, datei.type, 0.82));
+        // Manche Browser können kein WebP erzeugen, dann das Original nehmen
+        if (!blob || blob.type !== datei.type || blob.size >= datei.size) return datei;
+        return new File([blob], datei.name, { type: datei.type });
+    } catch (e) { return datei; }
+}
 async function bildHochladen(thema, datei) {
+    datei = await bildVerkleinern(datei);
     const pfad = `${SITE}/${thema}/bilder/${dateinameSauber(datei.name)}`;
     const { error } = await sb.storage.from(BUCKET).upload(pfad, datei, { contentType: datei.type || undefined, upsert: false });
     if (error) throw error;

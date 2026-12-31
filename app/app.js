@@ -237,6 +237,7 @@ function teamFormular(m = {}, index = daten.team.length) {
       feld('Position auf der Website', platz)
     ],
     speichern: async w => {
+      if (!/^@?[\w.]*$/.test(w.instagram.trim())) throw new Error('Der Instagram-Name darf keine Leerzeichen haben, zum Beispiel neon.celle.');
       let bildPfad = m.image || null;
       if (datei.files[0]) bildPfad = await ladeHoch('team', datei.files[0]);
       const { id } = await speichere('team', {
@@ -274,6 +275,35 @@ function faqFormular(f = {}) {
 }
 
 // ---------- Galerie ----------
+// Zeigt einen Knopf, wenn noch zu große Bilder in der Galerie sind (sie machen die Website langsam)
+function verkleinerKnopf() {
+  const knopf = el('button', { class: 'knopf', hidden: true, style: 'margin-bottom:16px' });
+  (async () => {
+    const { data } = await sb.storage.from(BUCKET).list(`${SITE}/galerie/bilder`, { limit: 1000 });
+    const zuGross = new Set((data || []).filter(f => f.metadata?.size > 700 * 1024).map(f => `${SITE}/galerie/bilder/${f.name}`));
+    const pfade = [...new Set(daten.galerie.map(b => b.bilderpfad))].filter(p => zuGross.has(p));
+    if (!pfade.length) return;
+    knopf.textContent = pfade.length === 1 ? '1 großes Bild verkleinern' : `${pfade.length} große Bilder verkleinern`;
+    knopf.hidden = false;
+    knopf.onclick = async () => {
+      knopf.disabled = true;
+      const neu = new Map();
+      try {
+        for (const pfad of pfade) {
+          knopf.textContent = `Bild ${neu.size + 1} von ${pfade.length} …`;
+          const antwort = await fetch(bildUrl(pfad));
+          if (!antwort.ok) throw new Error('Ein Bild konnte nicht geladen werden.');
+          neu.set(pfad, await ladeHoch('galerie', new File([await antwort.blob()], pfad.split('/').pop())));
+        }
+        // Position und Größe auf der Website bleiben gleich, nur die Datei wird kleiner
+        await aendereGalerie(liste => liste.map(b => neu.has(b.bilderpfad) ? { ...b, bilderpfad: neu.get(b.bilderpfad) } : b));
+        melde('Bilder verkleinert');
+      } catch (e) { melde(klartext(e).message); }
+      if (tab === 'galerie') zeichne();
+    };
+  })().catch(() => {});
+  return knopf;
+}
 // Supabase ersetzt beim Speichern die ganze Galerie. Darum vorher frisch laden,
 // damit nichts verloren geht, was gerade im Galerie-Editor geändert wurde.
 async function aendereGalerie(aenderung) {
@@ -431,7 +461,7 @@ const BEREICHE = {
   },
   galerie: {
     titel: 'Galerie', quelle: 'galerie', recht: 'galerie', neu: ladeBilderHoch,
-    inhalt: liste => liste.length ? [el('div', { class: 'bilder' }, liste.map(b => el('button', { onclick: () => zeigeBild(b), 'aria-label': b.beschreibung || 'Bild' },
+    inhalt: liste => liste.length ? [verkleinerKnopf(), el('div', { class: 'bilder' }, liste.map(b => el('button', { onclick: () => zeigeBild(b), 'aria-label': b.beschreibung || 'Bild' },
       el('img', { src: bildAdresse(b.bilderpfad), alt: '', loading: 'lazy' }))))]
       : [leer('Noch keine Bilder', 'Mit dem Plus lädst du Fotos vom Handy hoch.')]
   },
@@ -489,6 +519,7 @@ const ADMIN_SEITEN = [
   ['texte', '../admin-texte.html', 'Texte bearbeiten'],
   ['texte', '../admin-bibelverse.html', 'Bibelverse bearbeiten'],
   ['galerie', '../editor.html', 'Galerie anordnen'],
+  ['fotos', '../admin-fotos.html', 'Fotos freigeben'],
   ['admins', '../admin-konten.html', 'Konten und Rechte']
 ];
 
