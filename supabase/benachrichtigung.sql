@@ -1,7 +1,7 @@
 -- NEON CELLE: Benachrichtigungen der Handy-App (einmal im SQL-Editor ausführen)
 -- Ändert nichts an vorhandenen Tabellen. Mehrfach ausführen schadet nicht.
 
--- Angemeldete Handys. Nur die Funktion "benachrichtigung" darf hier lesen und schreiben.
+-- Angemeldete Handys. Nur die Funktion "hyper-worker" darf hier lesen und schreiben.
 create table if not exists public.push_abos (
   endpoint text primary key check (length(endpoint) <= 1000),
   p256dh text not null check (length(p256dh) <= 200),
@@ -38,7 +38,7 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 select cron.schedule('neon-benachrichtigung', '*/10 * * * *', $$
   select net.http_post(
-    url := 'https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/benachrichtigung',
+    url := 'https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/hyper-worker',
     headers := '{"Content-Type":"application/json"}'::jsonb,
     body := '{"aktion":"pruefen"}'::jsonb,
     timeout_milliseconds := 30000

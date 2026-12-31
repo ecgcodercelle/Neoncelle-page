@@ -407,9 +407,9 @@
   });
   addEventListener('appinstalled', () => { knopf.hidden = true; });
 
-  // ---------- Benachrichtigungen (Supabase-Funktion "benachrichtigung") ----------
+  // ---------- Benachrichtigungen (Supabase-Funktion "hyper-worker") ----------
   // Solange die Funktion nicht eingerichtet ist, bleibt der Schalter versteckt.
-  const PUSH = SUPABASE_URL + '/functions/v1/benachrichtigung';
+  const PUSH = SUPABASE_URL + '/functions/v1/hyper-worker';
   const glocke = $('#glocke'), glockeText = $('#glocke-text');
   const ruf = async daten => {
     const r = await fetch(PUSH, daten && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) });
