@@ -6,6 +6,9 @@
   <title>Neon Celle App laden</title>
   <meta name="description" content="Hol dir die Neon-App auf dein Handy.">
   <meta name="robots" content="noindex">
+  <meta property="og:title" content="Neon-App">
+  <meta property="og:description" content="Termine, Vers des Tages, Umfragen und mehr. Kostenlos und ohne Anmeldung.">
+  <meta property="og:image" content="https://neon.ecg-celle.de/handy/icon-512.png?v=3">
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="NEON">
@@ -141,11 +144,13 @@
       </ol>
     </section>
 
+    <button type="button" class="knopf zweit voll" data-schicken style="margin-bottom:12px">App weiterschicken</button>
     <a class="knopf zweit voll" href="./">Erst mal ohne Installieren ansehen</a>
   </main>
 
   <div id="plakat" aria-hidden="true"><h1>Neon-App</h1><p>Handy-Kamera auf, scannen, laden.</p><div id="plakat-qr"></div><p id="plakat-link"></p><small>Kostenlos und ohne Anmeldung. Für iPhone und Android.</small></div>
 
+  <script src="weiterschicken.js"></script>
   <script src="../fotos-qr.js"></script>
   <script>
     const $ = id => document.getElementById(id);
