@@ -53,7 +53,7 @@
         <label>Überschrift (freiwillig)<input name="titel" maxlength="100" autocomplete="off"></label>
         <label>Text<textarea name="text" rows="9" maxlength="4000" required placeholder="Text aus WhatsApp hier einfügen"></textarea></label>
         <label>Zeigen bis (freiwillig)<input type="date" name="bis" style="color-scheme:dark"></label>
-        <label class="push"><input type="checkbox" name="push"> Auch als Push aufs Handy schicken</label>
+        <label class="push"><input type="checkbox" name="push" checked> Auch als Push aufs Handy schicken</label>
         <p>Alle mit dem Link zur App können das lesen. Schreib keine privaten Telefonnummern oder Adressen rein.</p>
         <div id="vorschau" aria-label="Vorschau"></div>
         <div class="mm-knoepfe"><button class="mm-knopf haupt" id="speichern">In die App stellen</button><button type="button" class="mm-knopf" id="abbrechen" hidden>Abbrechen</button></div>
@@ -74,7 +74,7 @@
     }
 
     const form = $('#neu'), felder = form.elements;
-    let bearbeitet = null;
+    let bearbeitet = null, warMitPush = false;
     const heute = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
     const tag = t => new Date(t.length === 10 ? t + 'T12:00' : t).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' });
     const inhalt = a => [a.titel ? el('p', { className: 'text', innerHTML: `<b>${esc(a.titel)}</b>` }) : null, el('p', { className: 'text', innerHTML: waText(a.text) })];
@@ -97,6 +97,7 @@
     }
     function bearbeiten(a) {
       bearbeitet = a ? a.id : null;
+      warMitPush = !!(a && a.push); // schon verschickt
       form.reset();
       if (a) { felder.titel.value = a.titel || ''; felder.text.value = a.text; felder.bis.value = a.bis || ''; felder.push.checked = !!a.push; }
       $('#form-titel').textContent = a ? 'Ankündigung bearbeiten' : 'Neue Ankündigung';
@@ -122,8 +123,22 @@
       $('#speichern').disabled = true;
       const ok = await tu(bearbeitet ? sb.from('ankuendigungen').update(daten).eq('id', bearbeitet) : sb.from('ankuendigungen').insert({ site: SITE, ...daten }));
       $('#speichern').disabled = false;
-      if (ok) bearbeiten(null);
+      if (!ok) return;
+      const mitPush = daten.push && !warMitPush;
+      bearbeiten(null);
+      if (mitPush) pushen(); else melde('Gespeichert.');
     };
+    // Gleich verschicken, statt auf den Zeitplan (alle 10 Minuten) zu warten
+    async function pushen() {
+      melde('Gespeichert. Push wird verschickt …');
+      try {
+        const r = await fetch(SUPABASE_URL + '/functions/v1/hyper-worker', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"aktion":"pruefen"}' });
+        if (!r.ok) throw new Error(r.status);
+        const n = (await r.json()).gesendet;
+        melde(n ? `Gespeichert. ${n === 1 ? 'Eine Nachricht' : n + ' Nachrichten'} verschickt. Wer Ruhezeit hat, bekommt sie danach.`
+          : 'Gespeichert. Gerade ging an kein Handy etwas raus: Entweder haben alle Ruhezeit, oder noch niemand hat in der App „Bescheid bei Events“ an.');
+      } catch (e) { console.warn(e); melde('Gespeichert. Der Push kommt in den nächsten 10 Minuten.'); }
+    }
     const starten = laden;
     if (window.ADMIN_INFO) starten(); else document.addEventListener('admin-angemeldet', starten);
   </script>

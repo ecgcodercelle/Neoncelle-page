@@ -12,8 +12,8 @@
   <meta name="apple-mobile-web-app-title" content="NEON">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-192.png?v=3">
+  <link rel="apple-touch-icon" href="icon-180.png?v=3">
   <link rel="stylesheet" href="../app/app.css">
   <link rel="stylesheet" href="handy.css">
 </head>
@@ -104,6 +104,9 @@
         </button>
         <div id="ruhe-wahl"><label>Von <select id="ruhe-von"><option value="0">0 Uhr</option><option value="1">1 Uhr</option><option value="2">2 Uhr</option><option value="3">3 Uhr</option><option value="4">4 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option><option value="7">7 Uhr</option><option value="8">8 Uhr</option><option value="9">9 Uhr</option><option value="10">10 Uhr</option><option value="11">11 Uhr</option><option value="12">12 Uhr</option><option value="13">13 Uhr</option><option value="14">14 Uhr</option><option value="15">15 Uhr</option><option value="16">16 Uhr</option><option value="17">17 Uhr</option><option value="18">18 Uhr</option><option value="19">19 Uhr</option><option value="20">20 Uhr</option><option value="21" selected>21 Uhr</option><option value="22">22 Uhr</option><option value="23">23 Uhr</option></select></label><label>Bis <select id="ruhe-bis"><option value="0">0 Uhr</option><option value="1">1 Uhr</option><option value="2">2 Uhr</option><option value="3">3 Uhr</option><option value="4">4 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option><option value="7">7 Uhr</option><option value="8">8 Uhr</option><option value="9" selected>9 Uhr</option><option value="10">10 Uhr</option><option value="11">11 Uhr</option><option value="12">12 Uhr</option><option value="13">13 Uhr</option><option value="14">14 Uhr</option><option value="15">15 Uhr</option><option value="16">16 Uhr</option><option value="17">17 Uhr</option><option value="18">18 Uhr</option><option value="19">19 Uhr</option><option value="20">20 Uhr</option><option value="21">21 Uhr</option><option value="22">22 Uhr</option><option value="23">23 Uhr</option></select></label></div>
       </div>
+
+      <button type="button" id="push-test" class="knopf zweit voll" hidden>Test-Nachricht schicken</button>
+      <p id="push-test-text" role="status"></p>
 
       <h2>App</h2>
       <a class="zeile" href="laden.html">

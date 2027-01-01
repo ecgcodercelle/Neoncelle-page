@@ -510,9 +510,16 @@
   function glockeZeigen(an, text) {
     glocke.setAttribute('aria-checked', an);
     $('#glocke-tipp').hidden = an;
+    $('#push-test').hidden = !an;
+    $('#push-test-text').textContent = '';
     glockeText.textContent = text || (an ? 'An. Du hörst von neuen Events und am Tag davor.' : 'Neue Events, Erinnerungen und Wichtiges');
   }
   $('#glocke-tipp').onclick = () => zeige('optionen');
+  // Ganz frische Anmeldungen lehnt der Push-Dienst manchmal erst ab, darum zweimal versuchen
+  async function anmelden(abo) {
+    const daten = { aktion: 'an', abo: abo.toJSON(), ruhe: ruheSenden() };
+    try { return await ruf(daten); } catch (e) { await new Promise(r => setTimeout(r, 3000)); return ruf(daten); }
+  }
   async function glockeStart() {
     const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     if (!geht && !(iphone && !installiert)) return;
@@ -530,6 +537,10 @@
     let abo = await sw.pushManager.getSubscription();
     const gesperrt = 'Gesperrt. Erlaube Mitteilungen in den Handy-Einstellungen.';
     glockeZeigen(!!abo, !abo && Notification.permission === 'denied' ? gesperrt : '');
+    // Kennt der Server dieses Handy nicht mehr, meldet es sich selbst neu an
+    if (abo) ruf({ aktion: 'ruhe', abo: abo.toJSON(), ruhe: ruheSenden() })
+      .catch(e => { if (/404/.test(e.message)) return anmelden(abo); })
+      .catch(e => console.warn(e));
     glocke.onclick = async () => {
       glocke.disabled = true;
       try {
@@ -541,9 +552,10 @@
         } else if (await Notification.requestPermission() !== 'granted') {
           glockeZeigen(false, Notification.permission === 'denied' ? gesperrt : '');
         } else {
+          glockeText.textContent = 'Wird eingeschaltet … Das kann bis zu einer halben Minute dauern. Lass die App so lange offen.';
           const roh = atob(schluessel.replace(/-/g, '+').replace(/_/g, '/'));
           const neu = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(roh, c => c.charCodeAt(0)) });
-          try { await ruf({ aktion: 'an', abo: neu.toJSON(), ruhe: ruheSenden() }); } catch (e) { await neu.unsubscribe(); throw e; }
+          try { await anmelden(neu); } catch (e) { await neu.unsubscribe(); throw e; }
           abo = neu;
           glockeZeigen(true);
         }
@@ -552,6 +564,19 @@
         glockeZeigen(!!abo, 'Das hat nicht geklappt. Versuch es gleich noch mal.');
       }
       glocke.disabled = false;
+    };
+    $('#push-test').onclick = async () => { // meldet das Handy dabei auch neu an, falls die Anmeldung verloren ging
+      const text = $('#push-test-text');
+      $('#push-test').disabled = true;
+      text.textContent = 'Schickt …';
+      try {
+        await anmelden(abo);
+        text.textContent = 'Verschickt. Kommt nichts an? Dann erlaube in den Handy-Einstellungen Mitteilungen für Neon und schalte „Nicht stören“ oder den Fokus aus.';
+      } catch (e) {
+        console.warn(e);
+        text.textContent = 'Das hat nicht geklappt. Schalte „Bescheid bei Events“ aus und wieder an.';
+      }
+      $('#push-test').disabled = false;
     };
     async function ruheAendern(neu) {
       if (neu.von === neu.bis) { ruheZeigen('Wähle zwei verschiedene Zeiten.'); return; }
