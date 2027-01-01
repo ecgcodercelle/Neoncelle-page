@@ -4,7 +4,7 @@
   const $ = (s, w = document) => w.querySelector(s);
   const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const KURZ = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
-  const TITEL = { start: 'Start', termine: 'Termine', galerie: 'Galerie', umfragen: 'Umfragen', team: 'Team' };
+  const TITEL = { start: 'Start', termine: 'Termine', galerie: 'Galerie', umfragen: 'Umfragen', team: 'Team', optionen: 'Einstellungen' };
   const leer = (titel, text) => `<div class="leer"><b>${titel}</b>${text}</div>`;
   const bild = wert => { const u = bildUrl(wert); return u.startsWith('bilder/') ? '../' + u : u; };
 
@@ -497,16 +497,30 @@
     if (!r.ok) throw new Error('Benachrichtigung: ' + r.status);
     return r.json();
   };
+  // Ruhezeit in vollen Stunden. Ausgeschaltet heißt für die Funktion: von = bis. Die gewählten Zeiten bleiben gemerkt
+  const ruhe = speicher.lies('ruhezeit') || { an: true, von: 21, bis: 9 };
+  const ruheSenden = () => ruhe.an ? { von: ruhe.von, bis: ruhe.bis } : { von: 0, bis: 0 };
+  function ruheZeigen(text) {
+    $('#ruhe-schalter').setAttribute('aria-checked', ruhe.an);
+    $('#ruhe-wahl').hidden = !ruhe.an;
+    $('#ruhe-von').value = ruhe.von;
+    $('#ruhe-bis').value = ruhe.bis;
+    $('#ruhe-text').textContent = text || (ruhe.an ? 'Dein Handy bleibt still. Was neu ist, kommt danach.' : 'Aus. Nachrichten können auch nachts kommen.');
+  }
   function glockeZeigen(an, text) {
     glocke.setAttribute('aria-checked', an);
-    glockeText.textContent = text || (an ? 'An. Du hörst von neuen Events und am Tag davor.' : 'Neue Events und Erinnerung am Tag davor');
+    $('#glocke-tipp').hidden = an;
+    glockeText.textContent = text || (an ? 'An. Du hörst von neuen Events und am Tag davor.' : 'Neue Events, Erinnerungen und Wichtiges');
   }
+  $('#glocke-tipp').onclick = () => zeige('optionen');
   async function glockeStart() {
     const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     if (!geht && !(iphone && !installiert)) return;
     let schluessel;
-    try { schluessel = (await ruf()).schluessel; } catch (e) { return; }
+    try { const a = await ruf(); schluessel = a.schluessel; $('#ruhe').hidden = !a.ruhe || !geht; } catch (e) { $('#glocke-fehlt').textContent = 'Gerade nicht erreichbar. Öffne die App später mit Internet noch mal.'; return; }
+    ruheZeigen();
     glocke.hidden = false;
+    $('#glocke-fehlt').hidden = true;
     if (!geht) { // iPhone: geht nur in der App auf dem Home-Bildschirm
       glockeZeigen(false, 'Leg die App zuerst auf den Home-Bildschirm.');
       glocke.onclick = iphoneHilfe;
@@ -529,7 +543,7 @@
         } else {
           const roh = atob(schluessel.replace(/-/g, '+').replace(/_/g, '/'));
           const neu = await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(roh, c => c.charCodeAt(0)) });
-          try { await ruf({ aktion: 'an', abo: neu.toJSON() }); } catch (e) { await neu.unsubscribe(); throw e; }
+          try { await ruf({ aktion: 'an', abo: neu.toJSON(), ruhe: ruheSenden() }); } catch (e) { await neu.unsubscribe(); throw e; }
           abo = neu;
           glockeZeigen(true);
         }
@@ -539,8 +553,27 @@
       }
       glocke.disabled = false;
     };
+    async function ruheAendern(neu) {
+      if (neu.von === neu.bis) { ruheZeigen('Wähle zwei verschiedene Zeiten.'); return; }
+      const vorher = { ...ruhe };
+      Object.assign(ruhe, neu);
+      ruheZeigen('Speichert …');
+      $('#ruhe-schalter').disabled = true;
+      try {
+        if (abo) await ruf({ aktion: 'ruhe', abo: abo.toJSON(), ruhe: ruheSenden() }); // sonst geht sie beim Einschalten mit
+        speicher.merke('ruhezeit', ruhe);
+        ruheZeigen();
+      } catch (e) {
+        console.warn(e);
+        Object.assign(ruhe, vorher);
+        ruheZeigen('Nicht gespeichert. Versuch es gleich noch mal.');
+      }
+      $('#ruhe-schalter').disabled = false;
+    }
+    $('#ruhe-schalter').onclick = () => ruheAendern({ ...ruhe, an: !ruhe.an });
+    $('#ruhe-wahl').onchange = () => ruheAendern({ an: true, von: Number($('#ruhe-von').value), bis: Number($('#ruhe-bis').value) });
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'termine') { if (aktiv !== 'termine') zeige('termine'); allesLaden(); } });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'termine' || e.data === 'start') { if (aktiv !== e.data) zeige(e.data); allesLaden(); } });
 
   // ---------- Start ----------
   let zuletzt = 0;

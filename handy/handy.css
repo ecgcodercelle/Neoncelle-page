@@ -129,3 +129,18 @@ fieldset.frage { border: 0; min-width: 0; }
 .ank-text a { color: var(--neon); }
 .ank-text.kurz { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 7; overflow: hidden; }
 .ank .mehr { min-height: 44px; padding: 0; font-weight: 700; color: var(--neon); }
+
+/* Einstellungen */
+#tabs button { font-size: clamp(10px, 2.95vw, 12px); }
+#glocke-tipp svg, [data-seite=optionen] .zeile svg, #ruhe svg { flex: none; width: 30px; height: 30px; color: var(--neon); }
+#ruhe { margin-top: 12px; }
+#ruhe-schalter { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0; text-align: left; }
+#ruhe-schalter > span:nth-child(2) { flex: 1; min-width: 0; }
+#ruhe-schalter b, #ruhe-schalter small { display: block; }
+#ruhe-schalter small { color: var(--leise); font-size: 14px; }
+#ruhe-schalter:disabled { opacity: .6; }
+#ruhe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+#ruhe-wahl label { font-weight: 600; }
+#ruhe-wahl select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 12px; font-size: 16px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .32); background: #1c1c1e; color: #fff; }
+#glocke-fehlt { color: var(--leise); }
+a.zeile { color: #fff; text-decoration: none; }

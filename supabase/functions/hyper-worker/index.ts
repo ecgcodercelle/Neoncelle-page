@@ -11,7 +11,7 @@
 const SITE = "neon";
 const APP = "https://neon.ecg-celle.de/handy/";
 const MAX_ABOS = 3000;
-const RUHE_BIS = 9, RUHE_AB = 21; // nur zwischen 9 und 21 Uhr verschicken
+const RUHE = { von: 21, bis: 9 }; // Ruhezeit, solange jemand in der App nichts anderes einstellt
 const ERINNERN_AB = 17;           // Erinnerung am Tag davor ab 17 Uhr
 const WARTEN_MINUTEN = 10;        // neue Termine erst nach 10 Minuten melden, falls man sich vertippt hat
 
@@ -95,6 +95,10 @@ function erlaubt(endpoint) {
       /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/.test(u.hostname);
   } catch { return false; }
 }
+async function austragen(endpoint) {
+  await db(`push_abos?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: "DELETE" });
+  await db(`push_offen?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: "DELETE" });
+}
 async function sende(s, abo, nachricht) {
   if (!erlaubt(abo.endpoint)) return false;
   try {
@@ -108,7 +112,7 @@ async function sende(s, abo, nachricht) {
     });
     await r.body?.cancel();
     if (r.status === 404 || r.status === 410) { // App gelöscht oder abgeschaltet
-      await db(`push_abos?endpoint=eq.${encodeURIComponent(abo.endpoint)}`, { method: "DELETE" });
+      await austragen(abo.endpoint);
     }
     if (!r.ok) console.warn("Push abgelehnt", r.status, new URL(abo.endpoint).hostname);
     return r.ok;
@@ -122,43 +126,86 @@ const kurz = (s, n) => { s = String(s || "").trim(); return s.length > n ? s.sli
 const uhr = (z) => { z = String(z || "").trim(); return z ? (/uhr/i.test(z) ? z : z + " Uhr") : ""; };
 const tagText = (tag) => new Date(tag + "T12:00:00Z").toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
+const ruhtJetzt = (abo, stunde) => abo.ruhe_von <= abo.ruhe_bis
+  ? stunde >= abo.ruhe_von && stunde < abo.ruhe_bis // gleich = keine Ruhezeit
+  : stunde >= abo.ruhe_von || stunde < abo.ruhe_bis;
+// WhatsApp-Zeichen für fett, kursiv und durchgestrichen weglassen
+const ohneZeichen = (t) => String(t || "").replace(/(^|\s)[*_~]+(?=\S)/g, "$1").replace(/(\S)[*_~]+(?=$|[\s.,!?:;])/g, "$1").replace(/\s+/g, " ");
+
 async function pruefen(jetzt = Date.now()) {
   const [heute, zeit] = berlin(jetzt).split(" "), stunde = Number(zeit.slice(0, 2));
-  if (stunde < RUHE_BIS || stunde >= RUHE_AB) return { ruhe: true };
   const morgen = naechsterTag(heute);
+  const offen = await db("push_offen?select=endpoint&limit=10000"); // zuerst: fehlt die Tabelle, wird nichts als verschickt vermerkt
   const termine = await db(`events?site=eq.${SITE}&select=id,titel,datum,uhrzeit,erstellt_am&datum=gte.${heute}&order=datum`);
-  if (!termine.length) return { gesendet: 0 };
+  const ankuendigungen = (await db(`ankuendigungen?site=eq.${SITE}&push=eq.true&select=id,titel,text,bis&order=id.desc&limit=50`))
+    .filter((a) => !a.bis || a.bis >= heute);
   const schon = new Set((await db("push_gesendet?select=event_id,art&limit=10000")).map((g) => g.event_id + "|" + g.art));
   // Eintragen heißt reservieren: Nur wer die Zeile wirklich anlegt, darf senden
   const nimm = async (id, art) => !schon.has(id + "|" + art) && (await db("push_gesendet?on_conflict=event_id,art", {
     method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { event_id: String(id), art },
   })).length > 0;
 
-  const post = [];
+  // 1. Was ist neu?
+  const neu = [];
   for (const t of termine) {
-    const tag = String(t.datum).slice(0, 10), wann = [tagText(tag), uhr(t.uhrzeit)].filter(Boolean).join(", ");
+    const tag = String(t.datum).slice(0, 10);
     const ruhtNoch = jetzt - new Date(t.erstellt_am || 0).getTime() < WARTEN_MINUTEN * 60000;
     if (!ruhtNoch && await nimm(t.id, "neu")) {
-      post.push({ titel: "Neues Event: " + kurz(t.titel, 60), text: wann, marke: "neu-" + t.id });
+      neu.push({ event_id: String(t.id), art: "neu" });
       if (tag === morgen && stunde >= ERINNERN_AB) await nimm(t.id, "erinnerung"); // nicht zweimal hintereinander
     } else if (tag === morgen && stunde >= ERINNERN_AB && await nimm(t.id, "erinnerung")) {
-      post.push({ titel: "Morgen: " + kurz(t.titel, 60), text: uhr(t.uhrzeit) || "Wir freuen uns auf dich.", marke: "morgen-" + t.id });
+      neu.push({ event_id: String(t.id), art: "erinnerung" });
     }
   }
-  if (!post.length) return { gesendet: 0 };
-  // Viele neue Termine auf einmal: eine Nachricht statt zehn
-  const neue = post.filter((p) => p.marke.startsWith("neu-"));
-  const raus = neue.length > 2
-    ? [{ titel: `${neue.length} neue Events`, text: "Schau in den Kalender.", marke: "neu" }, ...post.filter((p) => !neue.includes(p))]
-    : post;
-  const abos = await db(`push_abos?site=eq.${SITE}&limit=${MAX_ABOS}`), s = await schluessel();
-  let ok = 0;
-  for (const nachricht of raus) {
-    for (let i = 0; i < abos.length; i += 40) {
-      ok += (await Promise.all(abos.slice(i, i + 40).map((a) => sende(s, a, nachricht)))).filter(Boolean).length;
+  for (const a of ankuendigungen) if (await nimm("a" + a.id, "ankuendigung")) neu.push({ event_id: "a" + a.id, art: "ankuendigung" });
+  if (!neu.length && !offen.length) return { gesendet: 0 };
+
+  // 2. Für jedes Handy vormerken
+  const abos = await db(`push_abos?site=eq.${SITE}&limit=${MAX_ABOS}`);
+  const zeilen = abos.flatMap((a) => neu.map((n) => ({ endpoint: a.endpoint, ...n })));
+  for (let i = 0; i < zeilen.length; i += 500) {
+    await db("push_offen?on_conflict=endpoint,event_id,art", { method: "POST", prefer: "resolution=ignore-duplicates", body: zeilen.slice(i, i + 500) });
+  }
+
+  // 3. Allen schicken, die gerade keine Ruhezeit haben. Der Text entsteht erst jetzt, damit er nach der Nacht noch stimmt
+  function nachrichten(vorgemerkt) {
+    const post = [], neue = [];
+    for (const v of vorgemerkt) {
+      if (v.art === "ankuendigung") {
+        const a = ankuendigungen.find((x) => "a" + x.id === v.event_id);
+        if (a) post.push({ titel: kurz(a.titel || "Neue Ankündigung", 70), text: kurz(ohneZeichen(a.text), 140), marke: "ank-" + a.id, ziel: "start" });
+        continue;
+      }
+      const t = termine.find((x) => String(x.id) === v.event_id); // gelöscht oder vorbei: nichts mehr schicken
+      if (!t) continue;
+      const tag = String(t.datum).slice(0, 10);
+      if (v.art === "neu") {
+        neue.push({ titel: "Neues Event: " + kurz(t.titel, 60), text: [tagText(tag), uhr(t.uhrzeit)].filter(Boolean).join(", "), marke: "neu-" + t.id });
+      } else if ((tag === morgen || tag === heute) && !vorgemerkt.some((x) => x.art === "neu" && x.event_id === v.event_id)) {
+        post.push({ titel: (tag === heute ? "Heute: " : "Morgen: ") + kurz(t.titel, 60), text: uhr(t.uhrzeit) || "Wir freuen uns auf dich.", marke: "morgen-" + t.id });
+      }
     }
+    // Viele neue Termine auf einmal: eine Nachricht statt zehn
+    return [...(neue.length > 2 ? [{ titel: `${neue.length} neue Events`, text: "Schau in den Kalender.", marke: "neu" }] : neue), ...post];
+  }
+  // Länger als 3 Tage Vorgemerktes gehört zu abgemeldeten Handys
+  if (offen.length) await db(`push_offen?erstellt_am=lt.${new Date(jetzt - 3 * 864e5).toISOString()}`, { method: "DELETE" });
+  const warten = new Set(offen.map((o) => o.endpoint));
+  const dran = abos.filter((a) => (neu.length || warten.has(a.endpoint)) && !ruhtJetzt(a, stunde)), s = await schluessel();
+  let ok = 0;
+  for (let i = 0; i < dran.length; i += 40) {
+    await Promise.all(dran.slice(i, i + 40).map(async (abo) => {
+      // Löschen heißt abholen: So schickt auch bei zwei Aufrufen gleichzeitig nur einer
+      const meine = await db(`push_offen?endpoint=eq.${encodeURIComponent(abo.endpoint)}`, { method: "DELETE", prefer: "return=representation" });
+      for (const n of nachrichten(meine)) if (await sende(s, abo, n)) ok++;
+    }));
   }
   return { gesendet: ok };
+}
+// Ruhezeit aus der App: volle Stunden, sonst der Standard
+function leseRuhe(r) {
+  const gut = (n) => Number.isInteger(n) && n >= 0 && n <= 23;
+  return r && gut(r.von) && gut(r.bis) ? { ruhe_von: r.von, ruhe_bis: r.bis } : { ruhe_von: RUHE.von, ruhe_bis: RUHE.bis };
 }
 
 // ---------- Kalender-Abo ----------
@@ -283,14 +330,18 @@ Deno.serve(async (req) => {
   if (new URL(req.url).pathname.endsWith(".ics")) return kalenderAntwort();
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
-    if (req.method === "GET") return antwort({ schluessel: (await schluessel()).oeffentlich });
+    if (req.method === "GET") return antwort({ schluessel: (await schluessel()).oeffentlich, ruhe: true });
     const a = await req.json().catch(() => ({}));
     if (a.aktion === "pruefen") return antwort(await pruefen());
     const { endpoint, keys } = a.abo || {};
     if (typeof endpoint !== "string" || endpoint.length > 1000 || !erlaubt(endpoint)) return antwort({ fehler: "Ungültige Anmeldung" }, 400);
     if (a.aktion === "aus") {
-      await db(`push_abos?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: "DELETE" });
+      await austragen(endpoint);
       return antwort({ ok: true });
+    }
+    if (a.aktion === "ruhe") {
+      const da = await db(`push_abos?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: "PATCH", prefer: "return=representation", body: leseRuhe(a.ruhe) });
+      return da.length ? antwort({ ok: true }) : antwort({ fehler: "Nicht angemeldet" }, 404);
     }
     if (a.aktion === "an") {
       const abo = { endpoint, p256dh: String(keys?.p256dh || ""), auth: String(keys?.auth || "") };
@@ -298,10 +349,18 @@ Deno.serve(async (req) => {
       const viele = await db(`push_abos?select=endpoint&limit=${MAX_ABOS}`);
       if (viele.length >= MAX_ABOS && !viele.some((v) => v.endpoint === endpoint)) return antwort({ fehler: "Gerade sind zu viele Handys angemeldet" }, 429);
       // Erst testen, dann speichern: So landen keine kaputten Adressen in der Liste
-      if (!await sende(await schluessel(), abo, { titel: "Benachrichtigungen sind an", text: "Du bekommst Bescheid, wenn es neue Events gibt.", marke: "willkommen" })) {
+      // Google kennt ganz frische Anmeldungen manchmal erst nach ein paar Sekunden
+      const s = await schluessel();
+      let da = false;
+      for (const pause of [0, 1500, 3000]) {
+        if (pause) await new Promise((r) => setTimeout(r, pause));
+        da = await sende(s, abo, { titel: "Benachrichtigungen sind an", text: "Du bekommst Bescheid, wenn es neue Events gibt.", marke: "willkommen" });
+        if (da) break;
+      }
+      if (!da) {
         return antwort({ fehler: "Der Push-Dienst hat abgelehnt" }, 502);
       }
-      await db("push_abos?on_conflict=endpoint", { method: "POST", prefer: "resolution=merge-duplicates", body: { ...abo, site: SITE } });
+      await db("push_abos?on_conflict=endpoint", { method: "POST", prefer: "resolution=merge-duplicates", body: { ...abo, site: SITE, ...leseRuhe(a.ruhe) } });
       return antwort({ ok: true });
     }
     return antwort({ fehler: "Unbekannte Aktion" }, 400);

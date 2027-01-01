@@ -11,7 +11,7 @@ Eine Funktion für zwei Sachen: das **Kalender-Abo** der Website und die **Benac
 Die Funktion nicht löschen und nicht umbenennen, sonst bekommen Abonnenten keine Termine mehr.
 
 ## Tabellen und Zeitplan (einmalig)
-Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen.
+Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen, danach `supabase/ankuendigungen.sql` und `supabase/ruhezeit.sql`.
 
 ## Prüfen
 - https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/hyper-worker/neon.ics liefert eine Kalender-Datei
@@ -20,7 +20,8 @@ Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen.
 ## Was wird verschickt?
 - Neues Event: 10 bis 20 Minuten nach dem Eintragen
 - Erinnerung: am Tag davor ab 17 Uhr
-- Nie zwischen 21 und 9 Uhr
+- Ankündigung: innerhalb von 10 Minuten, nur mit Haken „Push“ im Admin
+- Nicht in der Ruhezeit, die jeder in der App einstellt (am Anfang 21 bis 9 Uhr). Was in der Zeit neu ist, kommt danach
 - Mehr als zwei neue Events auf einmal: nur eine Nachricht
 
 Auf dem iPhone geht es ab iOS 16.4 und nur, wenn die App auf dem Home-Bildschirm liegt.

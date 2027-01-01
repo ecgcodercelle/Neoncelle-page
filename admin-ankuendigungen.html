@@ -29,6 +29,8 @@
     .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
     .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
     .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    .mm .push { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+    .mm .push input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: #D7EC2D; }
     #vorschau { background: #1c1c1e; border: 1px solid #444; border-radius: 20px; padding: 16px; margin-bottom: 16px; }
     #vorschau:empty { display: none; }
     .mm .text a { color: #D7EC2D; }
@@ -51,6 +53,7 @@
         <label>Überschrift (freiwillig)<input name="titel" maxlength="100" autocomplete="off"></label>
         <label>Text<textarea name="text" rows="9" maxlength="4000" required placeholder="Text aus WhatsApp hier einfügen"></textarea></label>
         <label>Zeigen bis (freiwillig)<input type="date" name="bis" style="color-scheme:dark"></label>
+        <label class="push"><input type="checkbox" name="push"> Auch als Push aufs Handy schicken</label>
         <p>Alle mit dem Link zur App können das lesen. Schreib keine privaten Telefonnummern oder Adressen rein.</p>
         <div id="vorschau" aria-label="Vorschau"></div>
         <div class="mm-knoepfe"><button class="mm-knopf haupt" id="speichern">In die App stellen</button><button type="button" class="mm-knopf" id="abbrechen" hidden>Abbrechen</button></div>
@@ -82,7 +85,7 @@
       $('#liste').replaceChildren(...(data.length ? data.map(zeile) : [el('p', { textContent: 'Noch keine.' })]));
     }
     const zeile = a => el('article', { className: 'mm-zeile' },
-      el('small', { textContent: tag(a.erstellt_am) + (a.bis ? (a.bis < heute() ? ' · abgelaufen' : ' · zu sehen bis ' + tag(a.bis)) : '') }),
+      el('small', { textContent: tag(a.erstellt_am) + (a.bis ? (a.bis < heute() ? ' · abgelaufen' : ' · zu sehen bis ' + tag(a.bis)) : '') + (a.push ? ' · mit Push' : '') }),
       ...inhalt(a).filter(Boolean),
       el('div', { className: 'mm-knoepfe' },
         el('button', { type: 'button', className: 'mm-knopf', textContent: 'Bearbeiten', onclick: () => bearbeiten(a) }),
@@ -95,7 +98,7 @@
     function bearbeiten(a) {
       bearbeitet = a ? a.id : null;
       form.reset();
-      if (a) { felder.titel.value = a.titel || ''; felder.text.value = a.text; felder.bis.value = a.bis || ''; }
+      if (a) { felder.titel.value = a.titel || ''; felder.text.value = a.text; felder.bis.value = a.bis || ''; felder.push.checked = !!a.push; }
       $('#form-titel').textContent = a ? 'Ankündigung bearbeiten' : 'Neue Ankündigung';
       $('#speichern').textContent = a ? 'Änderung speichern' : 'In die App stellen';
       $('#abbrechen').hidden = !a;
@@ -111,7 +114,7 @@
     });
     form.onsubmit = async e => {
       e.preventDefault();
-      const daten = { titel: felder.titel.value.trim() || null, text: waPutzen(felder.text.value), bis: felder.bis.value || null };
+      const daten = { titel: felder.titel.value.trim() || null, text: waPutzen(felder.text.value), bis: felder.bis.value || null, ...(felder.push.checked || bearbeitet ? { push: felder.push.checked } : {}) };
       if (!daten.text) return melde('Schreib bitte einen Text.');
       if (daten.bis && daten.bis < heute()) return melde('„Zeigen bis“ liegt in der Vergangenheit.');
       const ohneLinks = daten.text.replace(/(https?:\/\/|www\.)\S+/gi, '');

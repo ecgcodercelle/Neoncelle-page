@@ -42,10 +42,9 @@
       <h2>Als Nächstes</h2>
       <div id="naechstes"></div>
 
-      <button type="button" id="glocke" class="zeile" role="switch" aria-checked="false" hidden>
+      <button type="button" id="glocke-tipp" class="zeile" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0"/></svg>
-        <div><b>Bescheid bei Events</b><small id="glocke-text" role="status"></small></div>
-        <span class="schalter" aria-hidden="true"></span>
+        <div><b>Nichts verpassen?</b><small>Nachrichten in den Einstellungen anschalten</small></div>
       </button>
 
       <h2>Jeden Freitag</h2>
@@ -96,15 +95,39 @@
     </section>
     <section data-seite="umfragen" hidden><div id="umfragen"></div></section>
     <section data-seite="team" hidden><div id="team"></div></section>
+    <section data-seite="optionen" hidden>
+      <h2>Nachrichten aufs Handy</h2>
+      <button type="button" id="glocke" class="zeile" role="switch" aria-checked="false" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0"/></svg>
+        <div><b>Bescheid bei Events</b><small id="glocke-text" role="status">Lädt …</small></div>
+        <span class="schalter" aria-hidden="true"></span>
+      </button>
+      <p id="glocke-fehlt" class="karte">In diesem Browser gehen Nachrichten leider nicht. Nimm Chrome oder auf dem iPhone die App vom Home-Bildschirm.</p>
+      <div id="ruhe" class="karte" hidden>
+        <button type="button" id="ruhe-schalter" role="switch" aria-checked="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+          <span><b>Ruhezeit</b><small id="ruhe-text" role="status"></small></span>
+          <span class="schalter" aria-hidden="true"></span>
+        </button>
+        <div id="ruhe-wahl"><label>Von <select id="ruhe-von"><option value="0">0 Uhr</option><option value="1">1 Uhr</option><option value="2">2 Uhr</option><option value="3">3 Uhr</option><option value="4">4 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option><option value="7">7 Uhr</option><option value="8">8 Uhr</option><option value="9">9 Uhr</option><option value="10">10 Uhr</option><option value="11">11 Uhr</option><option value="12">12 Uhr</option><option value="13">13 Uhr</option><option value="14">14 Uhr</option><option value="15">15 Uhr</option><option value="16">16 Uhr</option><option value="17">17 Uhr</option><option value="18">18 Uhr</option><option value="19">19 Uhr</option><option value="20">20 Uhr</option><option value="21" selected>21 Uhr</option><option value="22">22 Uhr</option><option value="23">23 Uhr</option></select></label><label>Bis <select id="ruhe-bis"><option value="0">0 Uhr</option><option value="1">1 Uhr</option><option value="2">2 Uhr</option><option value="3">3 Uhr</option><option value="4">4 Uhr</option><option value="5">5 Uhr</option><option value="6">6 Uhr</option><option value="7">7 Uhr</option><option value="8">8 Uhr</option><option value="9" selected>9 Uhr</option><option value="10">10 Uhr</option><option value="11">11 Uhr</option><option value="12">12 Uhr</option><option value="13">13 Uhr</option><option value="14">14 Uhr</option><option value="15">15 Uhr</option><option value="16">16 Uhr</option><option value="17">17 Uhr</option><option value="18">18 Uhr</option><option value="19">19 Uhr</option><option value="20">20 Uhr</option><option value="21">21 Uhr</option><option value="22">22 Uhr</option><option value="23">23 Uhr</option></select></label></div>
+      </div>
+
+      <h2>App</h2>
+      <a class="zeile" href="laden.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 11l4 4 4-4M5 20h14"/></svg>
+        <div><b>App installieren oder weitergeben</b><small>Anleitung und QR-Code</small></div>
+      </a>
+    </section>
   </main>
 
-  <nav id="tabs" class="schiebbar" aria-label="Bereiche" style="--anzahl:5">
+  <nav id="tabs" class="schiebbar" aria-label="Bereiche" style="--anzahl:6">
     <span class="blase"></span>
     <button data-tab="start"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg>Start</button>
     <button data-tab="termine"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Termine</button>
     <button data-tab="galerie"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-4 3 2 4-4 5 5"/></svg>Galerie</button>
     <button data-tab="umfragen"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Umfragen</button>
     <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Team</button>
+    <button data-tab="optionen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="17" r="2.8"/></svg>Optionen</button>
   </nav>
 
   <dialog id="blatt" class="blatt klein"></dialog>
