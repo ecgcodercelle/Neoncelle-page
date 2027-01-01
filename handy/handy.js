@@ -34,6 +34,7 @@
     if (k.hidden === !an) return;
     k.hidden = !an;
     if (!an && aktiv === name) zeige('optionen', false);
+    if (an && aktiv === 'start' && location.hash === '#' + name) zeige(name, false); // aus einer Benachrichtigung geöffnet
     leisteMalen();
   }
   addEventListener('popstate', () => zeige(location.hash.slice(1), false));
@@ -466,7 +467,7 @@
   const PUSH = SUPABASE_URL + '/functions/v1/hyper-worker';
   const glocke = $('#glocke'), glockeText = $('#glocke-text');
   const ruf = async daten => {
-    const r = await fetch(PUSH, daten && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten) });
+    const r = await fetch(PUSH, daten && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(daten), keepalive: daten.aktion === 'chat' });
     if (!r.ok) throw new Error('Benachrichtigung: ' + r.status);
     return r.json();
   };
@@ -496,8 +497,8 @@
   async function glockeStart() {
     const geht = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
     if (!geht && !(iphone && !installiert)) return;
-    let schluessel;
-    try { const a = await ruf(); schluessel = a.schluessel; $('#ruhe').hidden = !a.ruhe || !geht; } catch (e) { $('#glocke-fehlt').textContent = 'Gerade nicht erreichbar. Öffne die App später mit Internet noch mal.'; return; }
+    let schluessel, chatPush;
+    try { const a = await ruf(); schluessel = a.schluessel; chatPush = a.chat; $('#ruhe').hidden = !a.ruhe || !geht; } catch (e) { $('#glocke-fehlt').textContent = 'Gerade nicht erreichbar. Öffne die App später mit Internet noch mal.'; return; }
     ruheZeigen();
     glocke.hidden = false;
     $('#glocke-fehlt').hidden = true;
@@ -508,12 +509,14 @@
     }
     const sw = await navigator.serviceWorker.ready;
     let abo = await sw.pushManager.getSubscription();
+    const chatMelden = () => { if (chatPush) return chat.push(abo ? abo.endpoint : null); };
     const gesperrt = 'Gesperrt. Erlaube Mitteilungen in den Handy-Einstellungen.';
     glockeZeigen(!!abo, !abo && Notification.permission === 'denied' ? gesperrt : '');
     // Kennt der Server dieses Handy nicht mehr, meldet es sich selbst neu an
     if (abo) ruf({ aktion: 'ruhe', abo: abo.toJSON(), ruhe: ruheSenden() })
       .catch(e => { if (/404/.test(e.message)) return anmelden(abo); })
-      .catch(e => console.warn(e));
+      .catch(e => console.warn(e)).then(chatMelden);
+    else chatMelden();
     glocke.onclick = async () => {
       glocke.disabled = true;
       try {
@@ -522,6 +525,7 @@
           await abo.unsubscribe();
           abo = null;
           glockeZeigen(false);
+          chatMelden();
         } else if (await Notification.requestPermission() !== 'granted') {
           glockeZeigen(false, Notification.permission === 'denied' ? gesperrt : '');
         } else {
@@ -531,6 +535,7 @@
           try { await anmelden(neu); } catch (e) { await neu.unsubscribe(); throw e; }
           abo = neu;
           glockeZeigen(true);
+          chatMelden();
         }
       } catch (e) {
         console.warn(e);
@@ -544,6 +549,7 @@
       text.textContent = 'Schickt …';
       try {
         await anmelden(abo);
+        chatMelden();
         text.textContent = 'Verschickt. Kommt nichts an? Dann erlaube in den Handy-Einstellungen Mitteilungen für Neon und schalte „Nicht stören“ oder den Fokus aus.';
       } catch (e) {
         console.warn(e);
@@ -571,11 +577,11 @@
     $('#ruhe-schalter').onclick = () => ruheAendern({ ...ruhe, an: !ruhe.an });
     $('#ruhe-wahl').onchange = () => ruheAendern({ an: true, von: Number($('#ruhe-von').value), bis: Number($('#ruhe-bis').value) });
   }
-  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'termine' || e.data === 'start') { if (aktiv !== e.data) zeige(e.data); allesLaden(); } });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (['termine', 'start', 'chat'].includes(e.data)) { if ($('#chat-blatt').open) $('#chat-blatt').close(); if (aktiv !== e.data) zeige(e.data); allesLaden(); } });
 
   // ---------- Start ----------
   let zuletzt = 0;
-  const chat = neonChat({ speicher, umfrageBlatt, zeige, tabZeigen });
+  const chat = neonChat({ speicher, umfrageBlatt, zeige, tabZeigen, pushRuf: ruf });
   // ---------- Ankündigungen (geschrieben in admin-ankuendigungen.html) ----------
   const altGesehen = speicher.lies('ank_gesehen') || 0; // bleibt bis zum nächsten Öffnen der App als "Neu" markiert
   let alleAnk = false;

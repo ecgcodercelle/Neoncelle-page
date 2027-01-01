@@ -1,10 +1,11 @@
 // NEON CELLE — Chat der App. Aus, bis er in admin-chat.html eingeschaltet wird; dabei ist nur, wer dort genehmigt wurde.
 // Das Handy weist sich mit einem geheimen Schlüssel aus (supabase/chat.sql), E-Mail und Passwort gibt es nicht.
-window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
+window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen, pushRuf }) {
   const $ = (s, w = document) => w.querySelector(s);
   const leer = (titel, text) => `<div class="leer"><b>${titel}</b>${text}</div>`;
   const blatt = $('#chat-blatt'), menue = $('#blatt'), punkt = $('#chat-punkt');
   let stand = { an: false }, gruppen = [], offen = null, anzahl = 50, zuletztGemalt = '', uhr = null;
+  let pushAdresse, pushAn = null; // Adresse: undefined = geht hier nicht, null = Benachrichtigungen sind aus
 
   const schluessel = () => speicher.lies('chat_schluessel');
   const ruf = async (name, daten = {}) => {
@@ -26,11 +27,29 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
     tabZeigen('chat', dabei);
     if (!dabei) { gruppen = []; if (blatt.open) blatt.close(); }
     maleOption();
-    if (dabei) await gruppenLaden();
+    if (dabei) { pushMelden(); await gruppenLaden(); }
+  }
+
+  // ---------- Push bei neuen Nachrichten (supabase/chat-push.sql). Standard: an, sobald Benachrichtigungen an sind ----------
+  function push(adresse) { pushAdresse = adresse; return pushMelden(); }
+  async function pushMelden() {
+    if (pushAdresse === undefined || !stand.an || stand.status !== 'aktiv') return;
+    try { pushAn = await ruf('push', { p_endpoint: speicher.lies('chat_push') === false ? null : pushAdresse }); }
+    catch (e) { pushAn = null; console.warn('Chat-Push geht nicht', e.code || e); }
+    maleOption();
+  }
+  async function pushSchalten(k) {
+    k.disabled = true;
+    const vorher = speicher.lies('chat_push'), will = !pushAn;
+    speicher.merke('chat_push', will);
+    await pushMelden();
+    if (pushAn !== will) { speicher.merke('chat_push', vorher !== false); if (pushAn === null) pushAn = !will; maleOption('Das hat nicht geklappt. Versuch es gleich noch mal.'); }
+    const neu = $('#chat-push');
+    if (neu) neu.focus();
   }
 
   // ---------- Reiter "Optionen": anmelden ----------
-  function maleOption() {
+  function maleOption(pushText) {
     const ziel = $('#chat-option');
     ziel.hidden = !stand.an;
     if (!stand.an) { ziel.replaceChildren(); return; }
@@ -42,7 +61,12 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
     }[stand.status];
     const symbol = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>';
     ziel.innerHTML = `<h2>Chat</h2><${stand.status === 'gesperrt' ? 'div' : 'button type="button"'} class="zeile">${symbol}<div><b>${text[0]}</b><small>${text[1]}</small></div></${stand.status === 'gesperrt' ? 'div' : 'button'}>`;
-    const k = $('button', ziel);
+    if (stand.status === 'aktiv' && pushAn !== null) {
+      ziel.insertAdjacentHTML('beforeend', `<button type="button" id="chat-push" class="zeile" role="switch" aria-checked="${pushAn}"${pushAdresse ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9ZM10 20a2.3 2.3 0 0 0 4 0"/></svg>
+        <div><b>Bescheid bei neuen Nachrichten</b><small role="status">${pushText || (!pushAdresse ? 'Schalte zuerst oben „Bescheid bei Events“ ein.' : pushAn ? 'An. Deine Ruhezeit gilt auch hier.' : 'Aus')}</small></div><span class="schalter" aria-hidden="true"></span></button>`);
+      $('#chat-push').onclick = e => pushSchalten(e.currentTarget);
+    }
+    const k = $('button:not(#chat-push)', ziel);
     if (k) k.onclick = stand.status === 'keine' ? anmelden : abmelden;
   }
   function anmelden() {
@@ -118,6 +142,7 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
     };
     if (g.schreiben) eingabe($('form', blatt));
     if (!blatt.open) blatt.showModal();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(r => r.getNotifications({ tag: 'chat-' + g.id })).then(l => l.forEach(n => n.close())).catch(() => {});
     passend();
     laden();
   }
@@ -131,7 +156,7 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
       if (!text || knopf.disabled) return;
       knopf.disabled = true;
       $('.fehler', blatt).textContent = '';
-      try { await ruf('senden', { p_gruppe: offen.id, p_text: text }); feld.value = ''; feld.oninput(); await laden(true); }
+      try { await ruf('senden', { p_gruppe: offen.id, p_text: text }); pushRuf({ aktion: 'chat' }).catch(() => {}); feld.value = ''; feld.oninput(); await laden(true); }
       catch (err) { if (keinZugang(err)) { statusLaden(); return; } $('.fehler', blatt).textContent = klartext(err); }
       knopf.disabled = false;
       feld.focus();
@@ -154,7 +179,11 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
   }
   function maleVerlauf(liste, nachUnten) {
     const ziel = $('.chat-verlauf', blatt), neuStand = JSON.stringify(liste);
-    if (liste.length) speicher.merke('chat_gelesen', { ...gelesen(), [offen.id]: Math.max(gelesen()[offen.id] || 0, liste[liste.length - 1].id) });
+    const letzte = liste.length ? liste[liste.length - 1].id : 0;
+    if (letzte > (gelesen()[offen.id] || 0)) {
+      speicher.merke('chat_gelesen', { ...gelesen(), [offen.id]: letzte });
+      ruf('gelesen', { p_gruppe: offen.id, p_bis: letzte }).catch(() => {}); // dann kommt dafür kein Push mehr
+    }
     if (neuStand === zuletztGemalt) return;
     const erstesMal = !zuletztGemalt, unten = ziel.scrollHeight - ziel.scrollTop - ziel.clientHeight < 80, vonUnten = ziel.scrollHeight - ziel.scrollTop;
     zuletztGemalt = neuStand;
@@ -201,5 +230,5 @@ window.neonChat = function ({ speicher, umfrageBlatt, zeige, tabZeigen }) {
   if (window.visualViewport) { visualViewport.addEventListener('resize', passend); visualViewport.addEventListener('scroll', passend); }
 
   setInterval(() => { if (!document.hidden && !blatt.open && stand.an && stand.status === 'aktiv') gruppenLaden(); }, 30000);
-  return { statusLaden };
+  return { statusLaden, push };
 };

@@ -11,7 +11,7 @@ Eine Funktion für zwei Sachen: das **Kalender-Abo** der Website und die **Benac
 Die Funktion nicht löschen und nicht umbenennen, sonst bekommen Abonnenten keine Termine mehr.
 
 ## Tabellen und Zeitplan (einmalig)
-Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen, danach `supabase/ankuendigungen.sql` und `supabase/ruhezeit.sql`.
+Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen, danach `supabase/ankuendigungen.sql` und `supabase/ruhezeit.sql`. Für Push bei Chat-Nachrichten zuletzt `supabase/chat-push.sql` (braucht `supabase/chat.sql`).
 
 ## Prüfen
 - https://txtljmujxkhwbrxusgsi.supabase.co/functions/v1/hyper-worker/neon.ics liefert eine Kalender-Datei
@@ -21,6 +21,7 @@ Inhalt von `supabase/benachrichtigung.sql` im SQL Editor ausführen, danach `sup
 - Neues Event: 10 bis 20 Minuten nach dem Eintragen
 - Erinnerung: am Tag davor ab 17 Uhr
 - Ankündigung: innerhalb von 10 Minuten, nur mit Haken „Push“ im Admin
+- Chat-Nachricht: nach wenigen Sekunden, nur mit Gruppe und Name. Je Gruppe erst wieder, wenn man hineingeschaut hat oder eine Stunde vorbei ist
 - Nicht in der Ruhezeit, die jeder in der App einstellt (am Anfang 21 bis 9 Uhr). Was in der Zeit neu ist, kommt danach
 - Mehr als zwei neue Events auf einmal: nur eine Nachricht
 

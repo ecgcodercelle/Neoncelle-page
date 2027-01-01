@@ -106,7 +106,7 @@ async function sende(s, abo, nachricht) {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: await ausweis(s, abo.endpoint), "Content-Encoding": "aes128gcm",
-        "Content-Type": "application/octet-stream", TTL: "43200", Urgency: "normal",
+        "Content-Type": "application/octet-stream", TTL: "43200", Urgency: nachricht.ziel === "chat" ? "high" : "normal",
       },
       body: await verschluessle(JSON.stringify(nachricht), abo),
     });
@@ -131,6 +131,17 @@ const ruhtJetzt = (abo, stunde) => abo.ruhe_von <= abo.ruhe_bis
   : stunde >= abo.ruhe_von || stunde < abo.ruhe_bis;
 // WhatsApp-Zeichen für fett, kursiv und durchgestrichen weglassen
 const ohneZeichen = (t) => String(t || "").replace(/(^|\s)[*_~]+(?=\S)/g, "$1").replace(/(\S)[*_~]+(?=$|[\s.,!?:;])/g, "$1").replace(/\s+/g, " ");
+
+// Neue Chat-Nachrichten: nur Gruppe und Name, damit auf dem Sperrbildschirm nichts Privates steht
+async function chatNachrichten(endpoint, vorgemerkt) {
+  const gruppen = vorgemerkt.filter((v) => v.art === "chat").map((v) => Number(v.event_id.slice(1)));
+  if (!gruppen.length) return [];
+  const liste = await db("rpc/chat_push_text", { method: "POST", body: { p_endpoint: endpoint, p_gruppen: gruppen } });
+  return liste.map((g) => ({
+    titel: kurz(g.name, 60), marke: "chat-" + g.gruppe, ziel: "chat",
+    text: g.anzahl === 1 ? `Neue Nachricht von ${g.von}` : `${g.anzahl} neue Nachrichten, zuletzt von ${g.von}`,
+  }));
+}
 
 async function pruefen(jetzt = Date.now()) {
   const [heute, zeit] = berlin(jetzt).split(" "), stunde = Number(zeit.slice(0, 2));
@@ -197,7 +208,8 @@ async function pruefen(jetzt = Date.now()) {
     await Promise.all(dran.slice(i, i + 40).map(async (abo) => {
       // Löschen heißt abholen: So schickt auch bei zwei Aufrufen gleichzeitig nur einer
       const meine = await db(`push_offen?endpoint=eq.${encodeURIComponent(abo.endpoint)}`, { method: "DELETE", prefer: "return=representation" });
-      for (const n of nachrichten(meine)) if (await sende(s, abo, n)) ok++;
+      const chat = await chatNachrichten(abo.endpoint, meine).catch((e) => { console.error(e); return []; }); // soll Events nie aufhalten
+      for (const n of [...nachrichten(meine), ...chat]) if (await sende(s, abo, n)) ok++;
     }));
   }
   return { gesendet: ok };
@@ -330,9 +342,13 @@ Deno.serve(async (req) => {
   if (new URL(req.url).pathname.endsWith(".ics")) return kalenderAntwort();
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
-    if (req.method === "GET") return antwort({ schluessel: (await schluessel()).oeffentlich, ruhe: true });
+    if (req.method === "GET") return antwort({ schluessel: (await schluessel()).oeffentlich, ruhe: true, chat: true });
     const a = await req.json().catch(() => ({}));
     if (a.aktion === "pruefen") return antwort(await pruefen());
+    if (a.aktion === "chat") { // kurz warten: Wer die Gruppe gerade offen hat, liest sie in der Zeit und braucht keinen Push
+      await new Promise((r) => setTimeout(r, 6000));
+      return antwort(await pruefen());
+    }
     const { endpoint, keys } = a.abo || {};
     if (typeof endpoint !== "string" || endpoint.length > 1000 || !erlaubt(endpoint)) return antwort({ fehler: "Ungültige Anmeldung" }, 400);
     if (a.aktion === "aus") {

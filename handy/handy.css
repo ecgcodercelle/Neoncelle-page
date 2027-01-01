@@ -122,7 +122,7 @@ fieldset.frage { border: 0; min-width: 0; }
 #ruhe-schalter > span:nth-child(2) { flex: 1; min-width: 0; }
 #ruhe-schalter b, #ruhe-schalter small { display: block; }
 #ruhe-schalter small { color: var(--leise); font-size: 14px; }
-#ruhe-schalter:disabled { opacity: .6; }
+#ruhe-schalter:disabled, #chat-push:disabled { opacity: .6; }
 #ruhe-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
 #ruhe-wahl label { font-weight: 600; }
 #ruhe-wahl select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 0 12px; font-size: 16px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .32); background: #1c1c1e; color: #fff; }
