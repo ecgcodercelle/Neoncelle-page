@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Neon Celle App</title>
-  <meta name="description" content="Termine, Vers des Tages, Galerie, Umfragen und Team von Neon Celle.">
+  <meta name="description" content="Termine, Vers des Tages und Umfragen von Neon Celle.">
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -79,15 +79,8 @@
       <div id="termine"></div>
       <button type="button" class="knopf zweit voll btn-abo" data-kalender-abo hidden>Kalender abonnieren</button>
     </section>
-    <section data-seite="galerie" hidden>
-      <a class="zeile insta" href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7v.01"/></svg>
-        <div><b>Unser Insta</b><small>@neon.celle</small></div>
-      </a>
-      <div id="galerie"></div>
-    </section>
+    <section data-seite="chat" hidden><div id="chat"></div></section>
     <section data-seite="umfragen" hidden><div id="umfragen"></div></section>
-    <section data-seite="team" hidden><div id="team"></div></section>
     <section data-seite="optionen" hidden>
       <h2>Nachrichten aufs Handy</h2>
       <button type="button" id="glocke" class="zeile" role="switch" aria-checked="false" hidden>
@@ -108,7 +101,13 @@
       <button type="button" id="push-test" class="knopf zweit voll" hidden>Test-Nachricht schicken</button>
       <p id="push-test-text" role="status"></p>
 
+      <div id="chat-option" hidden></div>
+
       <h2>App</h2>
+      <a class="zeile insta" href="https://www.instagram.com/neon.celle/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><path d="M17 7v.01"/></svg>
+        <div><b>Unser Insta</b><small>@neon.celle</small></div>
+      </a>
       <button type="button" class="zeile" data-schicken>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
         <div><b>App weiterschicken</b><small role="status">Link an Freunde, zum Beispiel per WhatsApp</small></div>
@@ -120,20 +119,19 @@
     </section>
   </main>
 
-  <nav id="tabs" class="schiebbar" aria-label="Bereiche" style="--anzahl:6">
+  <nav id="tabs" class="schiebbar" aria-label="Bereiche" style="--anzahl:4">
     <span class="blase"></span>
     <button data-tab="start"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg>Start</button>
     <button data-tab="termine"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Termine</button>
-    <button data-tab="galerie"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-4 3 2 4-4 5 5"/></svg>Galerie</button>
     <button data-tab="umfragen"><svg viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10"/></svg>Umfragen</button>
-    <button data-tab="team"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Team</button>
+    <button data-tab="chat" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Chat<i id="chat-punkt" hidden><span class="nur-vorlesen">Neue Nachrichten</span></i></button>
     <button data-tab="optionen"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.8"/><circle cx="8" cy="17" r="2.8"/></svg>Optionen</button>
   </nav>
 
   <dialog id="blatt" class="blatt klein"></dialog>
   <dialog id="umfrage-blatt" class="blatt" aria-label="Umfrage"></dialog>
   <dialog id="live-blatt" class="blatt" aria-label="Live"></dialog>
-  <dialog id="bilder" class="bilder-gross" aria-label="Bilder ansehen"></dialog>
+  <dialog id="chat-blatt" class="blatt"></dialog>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
   <script src="../config.js"></script>
   <script src="../streams.js"></script>
@@ -143,6 +141,7 @@
   <script src="vers-teilen.js"></script>
   <script src="ankuendigung.js"></script>
   <script src="weiterschicken.js"></script>
+  <script src="chat.js"></script>
   <script src="handy.js"></script>
 </body>
 </html>

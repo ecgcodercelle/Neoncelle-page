@@ -34,28 +34,12 @@ a.knopf:not(.zweit) { color: #000; }
 .herz[aria-pressed=true] svg { fill: var(--pink); stroke: var(--pink); }
 .herz:disabled { opacity: .6; }
 
-.bilder { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.bilder button { border-radius: 18px; background: var(--flaeche); }
-.bilder-gross { width: 100%; max-width: none; height: 100dvh; max-height: none; padding: 0; border: 0; background: #000; color: #fff; }
-.bilder-gross .reihe { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.bilder-gross figure { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 76px 0 40px; }
-.bilder-gross img { max-width: 100%; min-height: 0; flex: 0 1 auto; object-fit: contain; }
-.bilder-gross figcaption { padding: 0 20px; text-align: center; }
-.bilder-gross .zu { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top)); right: 12px; min-height: 48px; padding: 0 18px; border-radius: 24px; background: #2c2c2e; font-weight: 700; }
-
-.person { padding: 8px 8px 4px; }
-.person img { display: block; width: 100%; max-height: 42dvh; object-fit: cover; border-radius: 22px; margin-bottom: 14px; }
-.person h2 { font-size: 26px; color: #fff; font-weight: 800; margin: 0 0 10px; }
-.person dt { font-size: 14px; color: var(--leise); }
-.person dd { margin: 0 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
-.person .knopf { margin-bottom: 10px; }
 .blatt.klein { max-height: calc(100dvh - 40px); overflow: auto; }
 
 .btn-abo.voll { margin-top: 14px; }
 .btn { min-height: 48px; padding: 10px 18px; border-radius: 24px; font-weight: 700; cursor: pointer; }
 .btn-primary { background: var(--pink); color: #000; }
 .stream-block { margin: 0 0 18px !important; }
-@media (min-width: 560px) { .bilder { grid-template-columns: repeat(3, 1fr); } }
 
 /* Jahresansicht */
 .jahr-kopf { margin-bottom: 8px; }
@@ -146,3 +130,33 @@ fieldset.frage { border: 0; min-width: 0; }
 #push-test-text { margin: 10px 4px 0; color: var(--leise); font-size: 14px; }
 #glocke-fehlt { color: var(--leise); }
 a.zeile { color: #fff; text-decoration: none; }
+
+/* Chat */
+[data-tab=chat] { position: relative; }
+#chat-punkt { position: absolute; top: 6px; left: calc(50% + 10px); width: 11px; height: 11px; border-radius: 50%; background: var(--pink); }
+.chat-bild { height: 54px; border-radius: 50%; color: var(--neon); }
+.chat-zeit { flex: none; align-self: flex-start; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 13px; color: var(--leise); }
+#chat-blatt[open] { display: flex; flex-direction: column; overflow: hidden; }
+.chat-verlauf { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.chat-verlauf .knopf { flex: none; }
+.chat-info { color: var(--leise); font-size: 14px; text-align: center; margin: 4px 0 8px; }
+.chat-nur { padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); margin: 0; border-top: 1px solid var(--linie); }
+.chat-tag { align-self: center; margin: 10px 0 4px; font-size: 13px; color: var(--leise); }
+.chat-blase { align-self: flex-start; max-width: 84%; padding: 9px 13px 4px; border-radius: 20px 20px 20px 6px; background: #262628; overflow-wrap: anywhere; white-space: pre-line; }
+.chat-blase.ich { align-self: flex-end; border-radius: 20px 20px 6px 20px; background: var(--neon); color: #000; }
+.chat-blase.ich a { color: #000; }
+.chat-blase > b { display: block; font-size: 14px; color: var(--pink); }
+.chat-blase > b i { font-style: normal; font-size: 12px; padding: 1px 7px; border-radius: 9px; background: var(--neon); color: #000; }
+.chat-uhr { display: block; margin-left: auto; min-height: 26px; padding: 0; font-size: 12px; color: var(--leise); }
+.chat-blase.ich .chat-uhr { color: #333; }
+#chat-blatt > .fehler { margin: 0; padding: 0 16px; }
+#chat-blatt > .fehler:not(:empty) { padding-bottom: 8px; }
+.chat-eingabe { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); }
+.chat-eingabe textarea { flex: 1; min-width: 0; min-height: 48px; resize: none; padding: 11px 16px; font-size: 16px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, .32); background: #1c1c1e; }
+.chat-eingabe .rund { background: var(--neon); color: #000; }
+.chat-eingabe .rund:disabled { opacity: .5; }
+.chat-menue { padding: 8px; }
+.chat-menue .knopf { margin-top: 10px; }
+.hilfe ul { padding-left: 20px; margin-top: 8px; color: #dedede; font-size: 15px; }
+.hilfe li { margin-bottom: 6px; }
+#umfrage-blatt .hilfe { margin: 18px 0; }

@@ -660,6 +660,7 @@ const ADMIN_SEITEN = [
   ['fotos', '../admin-fotos.html', 'Fotos freigeben'],
   ['umfrage', '../admin-live.html', 'Live-Fragen'],
   ['gebete', '../admin-gebete.html', 'Gebetsanliegen'],
+  ['chat', '../admin-chat.html', 'Chat'],
   ['admins', '../admin-konten.html', 'Konten und Rechte']
 ];
 

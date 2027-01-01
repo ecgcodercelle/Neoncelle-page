@@ -1,43 +1,52 @@
-// NEON CELLE — App für alle: Termine, Vers des Tages, Galerie, Umfragen, Team.
-// Ohne Anmeldung und ohne Chat. Zeigt dieselben Daten wie die Website (config.js / Supabase).
+// NEON CELLE — App für alle: Termine, Vers des Tages, Umfragen und (wenn eingeschaltet) Chat.
+// Ohne Anmeldung, nur der Chat braucht eine (chat.js). Zeigt dieselben Daten wie die Website (config.js / Supabase).
 (function () {
   const $ = (s, w = document) => w.querySelector(s);
   const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const KURZ = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
-  const TITEL = { start: 'Start', termine: 'Termine', galerie: 'Galerie', umfragen: 'Umfragen', team: 'Team', optionen: 'Einstellungen' };
+  const TITEL = { start: 'Start', termine: 'Termine', umfragen: 'Umfragen', chat: 'Chat', optionen: 'Einstellungen' };
   const leer = (titel, text) => `<div class="leer"><b>${titel}</b>${text}</div>`;
-  const bild = wert => { const u = bildUrl(wert); return u.startsWith('bilder/') ? '../' + u : u; };
 
   // ---------- Reiter ----------
-  const leiste = $('#tabs'), knoepfe = [...leiste.querySelectorAll('button')];
+  const leiste = $('#tabs'), knoepfe = () => [...leiste.querySelectorAll('button:not([hidden])')];
   const stelle = {}; // Scrollhöhe je Reiter merken
   let aktiv = '';
   function zeige(name, merken = true) {
-    if (!TITEL[name]) name = 'start';
+    if (!knoepfe().some(k => k.dataset.tab === name)) name = 'start';
     if (aktiv === name) { if (merken) scrollTo({ top: 0, behavior: 'smooth' }); return; }
     stelle[aktiv] = scrollY;
     aktiv = name;
     document.querySelectorAll('[data-seite]').forEach(s => { s.hidden = s.dataset.seite !== name; });
-    knoepfe.forEach((k, i) => {
-      if (k.dataset.tab === name) { k.setAttribute('aria-current', 'page'); leiste.style.setProperty('--platz', i); }
-      else k.removeAttribute('aria-current');
-    });
+    leisteMalen();
     $('#titel').textContent = TITEL[name];
     scrollTo(0, stelle[name] || 0);
     if (merken) history.pushState(null, '', '#' + name);
+  }
+  function leisteMalen() {
+    leiste.style.setProperty('--anzahl', knoepfe().length);
+    knoepfe().forEach((k, i) => {
+      if (k.dataset.tab === aktiv) { k.setAttribute('aria-current', 'page'); leiste.style.setProperty('--platz', i); }
+      else k.removeAttribute('aria-current');
+    });
+  }
+  function tabZeigen(name, an) {
+    const k = $(`[data-tab="${name}"]`, leiste);
+    if (k.hidden === !an) return;
+    k.hidden = !an;
+    if (!an && aktiv === name) zeige('optionen', false);
+    leisteMalen();
   }
   addEventListener('popstate', () => zeige(location.hash.slice(1), false));
 
   // Leiste mit Glas-Blase: antippen oder schieben. Beim Loslassen wird gewählt.
   function glasBlase(leiste, waehle) {
-    const alle = [...leiste.querySelectorAll('button')];
-    let start = null, zieht = false, vorher = 0, geradeGezogen = false;
+    let alle = [], start = null, zieht = false, vorher = 0, geradeGezogen = false;
     const platz = e => {
       const links = alle[0].getBoundingClientRect().left;
       return Math.max(0, Math.min(alle.length - 1, (e.clientX - links) / alle[0].offsetWidth - .5));
     };
     const setze = p => leiste.style.setProperty('--platz', p);
-    leiste.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) { start = e.clientX; geradeGezogen = false; } });
+    leiste.addEventListener('pointerdown', e => { if (e.isPrimary && e.button === 0) { alle = [...leiste.querySelectorAll('button:not([hidden])')]; start = e.clientX; geradeGezogen = false; } });
     leiste.addEventListener('pointermove', e => {
       if (start === null || !e.isPrimary) return;
       if (!zieht) {
@@ -67,11 +76,14 @@
     leiste.addEventListener('click', e => {
       const k = e.target.closest('button');
       if (!k || geradeGezogen) return;
-      setze(alle.indexOf(k));
+      setze([...leiste.querySelectorAll('button:not([hidden])')].indexOf(k));
       waehle(k, false);
     });
   }
-  glasBlase(leiste, (k, gezogen) => { if (!gezogen || k.dataset.tab !== aktiv) zeige(k.dataset.tab); });
+  glasBlase(leiste, (k, gezogen) => {
+    if (k.dataset.tab !== aktiv && (k.dataset.tab === 'optionen' || k.dataset.tab === 'chat')) chat.statusLaden();
+    if (!gezogen || k.dataset.tab !== aktiv) zeige(k.dataset.tab);
+  });
 
   // ---------- Daten: erst den letzten Stand vom Gerät, dann frisch aus Supabase ----------
   const speicher = {
@@ -354,45 +366,6 @@
     };
   }
 
-  // ---------- Galerie ----------
-  function maleGalerie(liste) {
-    // Beim Hochladen landet oft nur der Dateiname in der Beschreibung, den will keiner lesen
-    liste = liste.map(b => ({ ...b, beschreibung: /\.(jpe?g|png|webp|gif|heic)$/i.test((b.beschreibung || '').trim()) ? '' : b.beschreibung }));
-    const ziel = $('#galerie'), gross = $('#bilder');
-    if (!liste.length) { ziel.innerHTML = leer('Noch keine Bilder.', 'Schau solange auf Instagram vorbei.'); return; }
-    ziel.innerHTML = `<div class="bilder">${liste.map((b, i) => `<button type="button" data-bild="${i}" aria-label="${esc(b.beschreibung || 'Bild ' + (i + 1))} groß ansehen"><img src="${esc(bild(b.bilderpfad))}" alt="" loading="lazy"></button>`).join('')}</div>`;
-    ziel.onclick = e => {
-      const k = e.target.closest('[data-bild]');
-      if (!k) return;
-      gross.innerHTML = `<button type="button" class="zu">Schließen</button><div class="reihe" tabindex="0">${liste.map((b, i) => `<figure><img src="${esc(bild(b.bilderpfad))}" alt="${esc(b.beschreibung || 'Bild ' + (i + 1))}" loading="lazy">${b.beschreibung ? `<figcaption>${esc(b.beschreibung)}</figcaption>` : ''}</figure>`).join('')}</div>`;
-      $('.zu', gross).onclick = () => gross.close();
-      gross.showModal();
-      const reihe = $('.reihe', gross);
-      reihe.scrollLeft = reihe.clientWidth * k.dataset.bild;
-    };
-  }
-
-  // ---------- Team ----------
-  function maleTeam(liste) {
-    const ziel = $('#team'), blatt = $('#blatt');
-    if (!liste.length) { ziel.innerHTML = leer('Hier steht bald unser Team.', ''); return; }
-    const foto = m => m.image ? `<img class="foto" src="${esc(bild(m.image))}" alt="" loading="lazy">` : `<span class="foto">${esc((m.name || '?')[0])}</span>`;
-    ziel.innerHTML = liste.map((m, i) => `<button type="button" class="zeile" data-person="${i}">${foto(m)}<div><b>${esc(m.name)}</b>${m.ueberMich ? `<small class="kurz">${esc(m.ueberMich)}</small>` : ''}</div></button>`).join('');
-    ziel.onclick = e => {
-      const k = e.target.closest('[data-person]');
-      if (!k) return;
-      const m = liste[k.dataset.person];
-      const punkt = (t, w) => w ? `<dt>${t}</dt><dd>${esc(w)}</dd>` : '';
-      blatt.innerHTML = `<div class="person">${m.image ? `<img src="${esc(bild(m.image))}" alt="${esc(m.name)}">` : ''}<h2>${esc(m.name)}</h2>
-        <dl>${punkt('Dabei seit', m.dabeiSeit)}${punkt('Über mich', m.ueberMich)}${punkt('Fun Fact', m.funFact)}</dl>
-        ${m.instagram ? `<a class="knopf zweit" href="https://instagram.com/${encodeURIComponent(m.instagram.replace(/^@/, ''))}" target="_blank" rel="noopener">Instagram</a>` : ''}
-        ${m.email ? `<a class="knopf zweit" href="mailto:${esc(m.email)}">E-Mail schreiben</a>` : ''}
-        <button type="button" class="knopf voll">Schließen</button></div>`;
-      $('button', blatt).onclick = () => blatt.close();
-      blatt.showModal();
-      blatt.scrollTop = 0;
-    };
-  }
   // ---------- Umfragen (gleiche Tabellen wie abstimmen.js) ----------
   const mitgemacht = () => speicher.lies('mitgemacht') || [];
   let umfragenListe = [];
@@ -602,6 +575,7 @@
 
   // ---------- Start ----------
   let zuletzt = 0;
+  const chat = neonChat({ speicher, umfrageBlatt, zeige, tabZeigen });
   // ---------- Ankündigungen (geschrieben in admin-ankuendigungen.html) ----------
   const altGesehen = speicher.lies('ank_gesehen') || 0; // bleibt bis zum nächsten Öffnen der App als "Neu" markiert
   let alleAnk = false;
@@ -620,6 +594,7 @@
   function allesLaden() {
     zuletzt = Date.now();
     standLaden();
+    chat.statusLaden();
     hole('ankuendigungen', async () => {
       const { data, error } = await sb.from('ankuendigungen').select('id,titel,text,bis,erstellt_am').eq('site', SITE).order('erstellt_am', { ascending: false }).limit(30);
       if (error && error.code === 'PGRST205') return []; // Tabelle noch nicht eingerichtet
@@ -627,9 +602,6 @@
       return data;
     }, maleAnkuendigungen, []);
     hole('termine', () => datenLaden('events'), maleTermine, ['#naechstes', '#termine']);
-    hole('galerie', () => datenLaden('galerie'), maleGalerie, ['#galerie']);
-    // Eingeloggte Admins bekommen auch ausgeblendete Personen, hier sollen sie nie stehen
-    hole('team', async () => (await datenLaden('team')).filter(m => m.sichtbar !== false), maleTeam, ['#team']);
     hole('umfragen', async () => {
       const { data, error } = await sb.from('umfragen').select('id,titel,beschreibung,custom_link').eq('site', SITE).eq('aktiv', true).order('erstellt_am', { ascending: false });
       if (error) throw error;

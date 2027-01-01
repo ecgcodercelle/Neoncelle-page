@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Admin — Chat</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js"></script>
+  <script src="config.js"></script>
+  <style>
+    .mm { max-width: 860px; margin: 0 auto; padding: 120px 20px 60px; color: #fff; }
+    .mm h1 { font-size: 1.9rem; margin-bottom: 20px; }
+    .mm-karte { background: #111; border: 1px solid #2a2a2a; border-radius: 14px; padding: 20px; margin-bottom: 22px; }
+    .mm-karte h2 { margin: 0 0 12px; color: #D7EC2D; font-size: 1.25rem; }
+    .mm p { color: #bbb; line-height: 1.5; margin-bottom: 14px; }
+    .mm label { display: block; font-weight: 600; margin-bottom: 14px; }
+    .mm input, .mm select, .mm textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid #555; background: #1a1a1a; color: #fff; font: inherit; }
+    .mm-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+    .mm-knopf { min-height: 46px; padding: 10px 18px; border-radius: 12px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+    .mm-knopf.haupt { background: #D7EC2D; color: #000; border-color: #D7EC2D; }
+    .mm-knopf.weg { color: #ff8fa3; }
+    .mm-knopf:disabled { opacity: .5; }
+    .mm-worte { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+    .mm-worte button { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid #555; background: #1d1d1d; color: #fff; font: inherit; cursor: pointer; }
+    .mm-worte .gesperrt { text-decoration: line-through; opacity: .6; }
+    .mm-zeile { padding: 16px 0; border-top: 1px solid #2a2a2a; }
+    .mm-zeile .text { color: #fff; white-space: pre-line; overflow-wrap: anywhere; }
+    .mm-zeile small { display: block; color: #aaa; margin-bottom: 8px; }
+    #meldung { color: #ff8fa3; } #meldung:empty { display: none; }
+    @media (max-width: 480px) { .mm { padding: 100px 12px 40px; } }
+    .mm .wahl { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; }
+    .mm .wahl input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: #D7EC2D; }
+    .mm [hidden] { display: none !important; }
+    .mm-marke { display: inline-block; font-size: .85rem; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: #333; color: #fff; margin: 0 6px 8px 0; }
+    .mm-marke.an { background: #D7EC2D; color: #000; }
+    .mm-marke.achtung { background: #DE5D93; color: #000; }
+    #chat-stand { font-size: 1.25rem; font-weight: 800; color: #fff; }
+  </style>
+  <link rel="stylesheet" href="mobile.css" />
+</head>
+<body class="admin-body">
+  <div id="site-header"></div>
+  <script src="header-loader.js" data-type="admin"></script>
+  <script src="admin-auth.js" data-recht="chat"></script>
+  <main class="mm">
+    <h1>Chat</h1>
+    <p id="meldung" role="alert"></p>
+    <section class="mm-karte"><h2>Ein und aus</h2><p id="chat-stand">Lädt …</p>
+      <p id="chat-text"></p><button type="button" class="mm-knopf" id="schalten" hidden></button></section>
+    <section class="mm-karte"><h2>Neue Anmeldungen</h2><p>Genehmige nur, wen du kennst. Im Zweifel persönlich nachfragen.</p><div id="wartet"></div></section>
+    <section class="mm-karte"><h2>Gemeldete Nachrichten</h2><div id="gemeldet"></div></section>
+    <section class="mm-karte"><h2>Gruppen</h2><div id="gruppen"></div><button type="button" class="mm-knopf haupt" id="gruppe-neu">Neue Gruppe</button>
+      <form id="gruppe-form" hidden>
+        <h3 id="gruppe-titel"></h3>
+        <label>Name<input name="name" maxlength="60" required autocomplete="off"></label>
+        <label>Beschreibung (freiwillig)<input name="beschreibung" maxlength="200" autocomplete="off"></label>
+        <label>Wer ist dabei?<select name="fuer_alle"><option value="1">Alle im Chat</option><option value="">Nur ausgewählte</option></select></label>
+        <div id="auswahl" hidden></div>
+        <label>Wer darf schreiben?<select name="nur_leiter"><option value="">Alle in der Gruppe</option><option value="1">Nur Leiter</option></select></label>
+        <label>Nachrichten löschen nach<select name="loeschen_nach"><option value="7">7 Tagen</option><option value="30">30 Tagen</option><option value="90">90 Tagen</option><option value="365">1 Jahr</option></select></label>
+        <div class="mm-knoepfe"><button class="mm-knopf haupt">Speichern</button><button type="button" class="mm-knopf" id="gruppe-abbrechen">Abbrechen</button></div>
+      </form></section>
+    <section class="mm-karte"><h2>Mitglieder</h2><div id="mitglieder"></div></section>
+    <section class="mm-karte"><h2>Nachrichten ansehen</h2><label>Gruppe<select id="lesen-gruppe"></select></label><div id="nachrichten"></div></section>
+  </main>
+  <script>
+    const $ = s => document.querySelector(s);
+    const el = (tag, eig = {}, ...kinder) => { const e = Object.assign(document.createElement(tag), eig); e.append(...kinder.filter(k => k !== null)); return e; };
+    const melde = t => { $('#meldung').textContent = t; };
+    const wann = s => new Date(s).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+    const knopf = (text, onclick, art = '') => el('button', { type: 'button', className: 'mm-knopf ' + art, textContent: text, onclick });
+    const reihe = (...k) => el('div', { className: 'mm-knoepfe' }, ...k);
+    const fuelle = (ziel, liste, leer) => $(ziel).replaceChildren(...(liste.length ? liste : [el('p', { textContent: leer })]));
+    let an = false, mitglieder = [], gruppen = [], bearbeitet = null;
+
+    async function tu(anfrage) { // meldet Fehler und lädt danach neu
+      melde('');
+      const { error } = await anfrage;
+      if (error) melde(error.code === '23505' ? 'Mit diesem Namen ist schon jemand dabei. Entferne zuerst die alte Anmeldung oder lehne diese ab.' : 'Das hat nicht geklappt: ' + error.message);
+      await laden();
+      return !error;
+    }
+
+    async function laden() {
+      const [e, m, g, x] = await Promise.all([
+        sb.from('chat_einstellung').select('an').eq('site', SITE).maybeSingle(),
+        sb.from('chat_mitglieder').select('id,name,ab16,status,rolle,erstellt_am').eq('site', SITE).order('name'),
+        sb.from('chat_gruppen').select('*').eq('site', SITE).order('name'),
+        sb.from('chat_meldungen').select('*').eq('site', SITE).order('id', { ascending: false }).limit(200)]);
+      const fehler = [e, m, g, x].find(r => r.error);
+      if (fehler || !e.data) {
+        $('#chat-stand').textContent = 'Noch nicht eingerichtet';
+        $('#chat-text').textContent = 'Führ zuerst supabase/chat.sql in Supabase aus.';
+        if (fehler && !/schema cache/.test(fehler.error.message)) melde('Laden fehlgeschlagen: ' + fehler.error.message);
+        return;
+      }
+      an = e.data.an; mitglieder = m.data; gruppen = g.data;
+      $('#chat-stand').textContent = an ? 'Der Chat ist AN' : 'Der Chat ist AUS';
+      $('#chat-text').textContent = an ? 'In der App kann man sich unter „Optionen“ anmelden. Genehmigte sehen den Punkt „Chat“.' : 'In der App ist vom Chat nichts zu sehen, und niemand kann lesen, schreiben oder sich anmelden. Die Daten bleiben gespeichert.';
+      $('#schalten').textContent = an ? 'Chat ausschalten' : 'Chat einschalten';
+      $('#schalten').className = 'mm-knopf ' + (an ? 'weg' : 'haupt');
+      $('#schalten').hidden = false;
+      const aktiv = mitglieder.filter(p => p.status === 'aktiv').map(p => p.name.toLowerCase());
+      fuelle('#wartet', mitglieder.filter(p => p.status === 'wartet').map(p => el('article', { className: 'mm-zeile' },
+        el('p', { className: 'text', textContent: p.name }),
+        el('small', { textContent: 'Angemeldet: ' + wann(p.erstellt_am) }),
+        p.ab16 ? el('span', { className: 'mm-marke', textContent: '16 oder älter' }) : el('span', { className: 'mm-marke achtung', textContent: '13 bis 15: Eltern fragen' }),
+        aktiv.includes(p.name.toLowerCase()) ? el('span', { className: 'mm-marke achtung', textContent: 'Name ist schon dabei' }) : null,
+        reihe(knopf('Genehmigen', () => { if (p.ab16 || confirm(`${p.name} ist unter 16. Haben die Eltern zugestimmt?`)) tu(sb.from('chat_mitglieder').update({ status: 'aktiv' }).eq('id', p.id)); }, 'haupt'),
+          knopf('Ablehnen', () => { if (confirm(`Anmeldung von ${p.name} ablehnen und löschen?`)) tu(sb.from('chat_mitglieder').delete().eq('id', p.id)); }, 'weg')))), 'Gerade wartet niemand.');
+      fuelle('#mitglieder', mitglieder.filter(p => p.status !== 'wartet').map(p => el('article', { className: 'mm-zeile' },
+        el('p', { className: 'text', textContent: p.name }),
+        p.rolle === 'leiter' ? el('span', { className: 'mm-marke an', textContent: 'Leiter' }) : null,
+        p.ab16 ? null : el('span', { className: 'mm-marke', textContent: 'bei Anmeldung unter 16' }),
+        p.status === 'gesperrt' ? el('span', { className: 'mm-marke achtung', textContent: 'Gesperrt' }) : null,
+        reihe(knopf(p.rolle === 'leiter' ? 'Leiter-Rolle wegnehmen' : 'Zum Leiter machen', () => { if (p.rolle === 'leiter' || confirm(`${p.name} kann dann in der App alle Gruppen lesen und alle Nachrichten löschen. Weiter?`)) tu(sb.from('chat_mitglieder').update({ rolle: p.rolle === 'leiter' ? 'jugend' : 'leiter' }).eq('id', p.id)); }),
+          knopf(p.status === 'gesperrt' ? 'Entsperren' : 'Sperren', () => tu(sb.from('chat_mitglieder').update({ status: p.status === 'gesperrt' ? 'aktiv' : 'gesperrt' }).eq('id', p.id))),
+          knopf('Entfernen', () => { if (confirm(`${p.name} entfernen? Alle Nachrichten von ${p.name} werden endgültig gelöscht.`)) tu(sb.from('chat_mitglieder').delete().eq('id', p.id)); }, 'weg')))), 'Noch keine Mitglieder.');
+      fuelle('#gruppen', gruppen.map(q => el('article', { className: 'mm-zeile' },
+        el('p', { className: 'text', textContent: q.name + (q.beschreibung ? ' · ' + q.beschreibung : '') }),
+        el('small', { textContent: `${q.fuer_alle ? 'Alle im Chat' : 'Nur ausgewählte'} · ${q.nur_leiter ? 'nur Leiter schreiben' : 'alle schreiben'} · löscht nach ${q.loeschen_nach} Tagen` }),
+        reihe(knopf('Bearbeiten', () => gruppeBearbeiten(q)),
+          knopf('Löschen', () => { if (confirm(`Gruppe „${q.name}“ mit allen Nachrichten endgültig löschen?`)) tu(sb.from('chat_gruppen').delete().eq('id', q.id)); }, 'weg')))), 'Noch keine Gruppe.');
+      fuelle('#gemeldet', x.data.map(r => el('article', { className: 'mm-zeile' },
+        el('small', { textContent: `${r.gruppe} · von ${r.autor} · gemeldet von ${r.gemeldet_von}, ${wann(r.erstellt_am)}` }),
+        el('p', { className: 'text', textContent: r.text }),
+        r.grund ? el('p', { textContent: 'Grund: ' + r.grund }) : null,
+        reihe(r.nachricht_id ? knopf('Nachricht im Chat löschen', () => { if (confirm('Diese Nachricht im Chat endgültig löschen?')) tu(sb.from('chat_nachrichten').delete().eq('id', r.nachricht_id)); }, 'weg') : el('span', { className: 'mm-marke', textContent: 'Im Chat schon gelöscht' }),
+          knopf('Erledigt', () => { if (confirm('Meldung abhaken? Die Kopie wird dabei gelöscht.')) tu(sb.from('chat_meldungen').delete().eq('id', r.id)); })))), 'Nichts gemeldet.');
+      const wahl = $('#lesen-gruppe'), vorher = wahl.value;
+      wahl.replaceChildren(el('option', { value: '', textContent: 'Bitte wählen' }), ...gruppen.map(q => el('option', { value: q.id, textContent: q.name })));
+      wahl.value = gruppen.some(q => String(q.id) === vorher) ? vorher : '';
+      await nachrichtenLaden();
+    }
+    $('#schalten').onclick = () => {
+      if (!an && !confirm('Chat einschalten? Dann können sich alle mit der App dafür anmelden. Hinein kommt nur, wen ihr genehmigt.')) return;
+      tu(sb.from('chat_einstellung').update({ an: !an }).eq('site', SITE));
+    };
+
+    const form = $('#gruppe-form'), felder = form.elements;
+    async function gruppeBearbeiten(q) {
+      let drin = [];
+      if (q && !q.fuer_alle) {
+        const { data, error } = await sb.from('chat_gruppen_mitglieder').select('mitglied_id').eq('gruppe_id', q.id);
+        if (error) return melde('Laden fehlgeschlagen: ' + error.message);
+        drin = data.map(z => z.mitglied_id);
+      }
+      bearbeitet = q ? q.id : null;
+      form.reset();
+      $('#gruppe-titel').textContent = q ? `„${q.name}“ bearbeiten` : 'Neue Gruppe';
+      felder.name.value = q ? q.name : '';
+      felder.beschreibung.value = q ? q.beschreibung : '';
+      felder.fuer_alle.value = !q || q.fuer_alle ? '1' : '';
+      felder.nur_leiter.value = q && q.nur_leiter ? '1' : '';
+      felder.loeschen_nach.value = q ? q.loeschen_nach : 90;
+      const leute = mitglieder.filter(p => p.status === 'aktiv');
+      fuelle('#auswahl', leute.map(p => el('label', { className: 'wahl' }, el('input', { type: 'checkbox', value: p.id, checked: drin.includes(p.id) }), p.name)), 'Noch keine genehmigten Mitglieder.');
+      zeigeAuswahl();
+      form.hidden = false; $('#gruppe-neu').hidden = true;
+      form.scrollIntoView({ block: 'center' });
+    }
+    const zeigeAuswahl = () => { $('#auswahl').hidden = !!felder.fuer_alle.value; };
+    const gruppeZu = () => { form.hidden = true; $('#gruppe-neu').hidden = false; };
+    felder.fuer_alle.onchange = zeigeAuswahl;
+    $('#gruppe-neu').onclick = () => gruppeBearbeiten(null);
+    $('#gruppe-abbrechen').onclick = gruppeZu;
+    form.onsubmit = async e => {
+      e.preventDefault();
+      const daten = { name: felder.name.value.trim(), beschreibung: felder.beschreibung.value.trim(), fuer_alle: !!felder.fuer_alle.value, nur_leiter: !!felder.nur_leiter.value, loeschen_nach: Number(felder.loeschen_nach.value) };
+      if (!daten.name) return melde('Gib der Gruppe bitte einen Namen.');
+      melde('');
+      let id = bearbeitet, r;
+      if (id) r = await sb.from('chat_gruppen').update(daten).eq('id', id);
+      else { r = await sb.from('chat_gruppen').insert({ site: SITE, ...daten }).select('id').single(); id = r.data && r.data.id; }
+      if (!r.error) {
+        bearbeitet = id;
+        r = await sb.from('chat_gruppen_mitglieder').delete().eq('gruppe_id', id);
+        const drin = daten.fuer_alle ? [] : [...$('#auswahl').querySelectorAll('input:checked')].map(c => ({ gruppe_id: id, mitglied_id: Number(c.value) }));
+        if (!r.error && drin.length) r = await sb.from('chat_gruppen_mitglieder').insert(drin);
+      }
+      if (r.error) return melde('Das hat nicht geklappt: ' + r.error.message);
+      gruppeZu();
+      await laden();
+      melde('Gruppe gespeichert.');
+    };
+
+    async function nachrichtenLaden() {
+      const id = $('#lesen-gruppe').value;
+      if (!id) { $('#nachrichten').replaceChildren(); return; }
+      const { data, error } = await sb.from('chat_nachrichten').select('id,von,text,erstellt_am').eq('gruppe_id', id).order('id', { ascending: false }).limit(200);
+      if (error) return melde('Laden fehlgeschlagen: ' + error.message);
+      fuelle('#nachrichten', data.map(n => el('article', { className: 'mm-zeile' },
+        el('small', { textContent: `${(mitglieder.find(p => p.id === n.von) || {}).name || '?'} · ${wann(n.erstellt_am)}` }),
+        el('p', { className: 'text', textContent: n.text }),
+        reihe(knopf('Löschen', () => { if (confirm('Diese Nachricht endgültig löschen?')) tu(sb.from('chat_nachrichten').delete().eq('id', n.id)); }, 'weg')))), 'Noch keine Nachrichten.');
+    }
+    $('#lesen-gruppe').onchange = nachrichtenLaden;
+    const starten = laden;
+    if (window.ADMIN_INFO) starten(); else document.addEventListener('admin-angemeldet', starten);
+  </script>
+</body>
+</html>
